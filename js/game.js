@@ -13,6 +13,7 @@ export class Game {
     this.score = 0; this.ball = 1; this.mult = 1; this.save = 0; this.autoPlunge = 0; this.pending = 0;
     this.rust = [false, false, false, false];
     this.multiball = false;
+    this.view.clearPopups();
     this.p.balls.length = 0; this.p.resetDrops(); this.p.setFlippers('left', false); this.p.setFlippers('right', false);
     this.refresh();
   }
@@ -25,7 +26,11 @@ export class Game {
 
   quit() { this.reset(); this.message = ''; this.pending = 0; this.state = 'ready'; }
 
-  add(points) { this.score += points * this.mult; }
+  add(points) {
+    const won = points * this.mult;
+    this.score += won;
+    if (this.at) this.view.popup(won, this.at.x, this.at.y, this.at.z);
+  }
   say(text) { this.message = text; this.messageT = 4; }
 
   refresh() {
@@ -40,6 +45,7 @@ export class Game {
   event(kind, id, ball) {
     if (this.state !== 'playing') return;
     const v = this.view;
+    this.at = ball;   // points pop up where this ball is
     switch (kind) {
       case 'plunge': if (!this.multiball) this.save = 12; break;
       case 'bumper': this.add(110); v.pulseBumper(id); break;

@@ -223,6 +223,17 @@ export function playfieldArt(bounds, C) {
 }
 
 // Roughness for the playfield: greasy patches between dull paint.
+// Score number for the popups: stencil paint with a dark edge so it reads over anything.
+export function scoreArt(label, color) {
+  const [c, g] = canvas(64 + label.length * 62, 150);
+  g.font = `120px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.strokeStyle = '#0d0a07'; g.lineWidth = 20; g.strokeText(label, c.width / 2, 80);
+  g.fillStyle = css(color); g.fillText(label, c.width / 2, 80);
+  g.globalCompositeOperation = 'source-atop';
+  weather(g, c.width, 150, { grime: 0.25, chips: 0.35, scratches: 5, scale: 0.4 });
+  return texture(c);
+}
+
 // Big chipped stencil title for the start screen.
 export function titleArt(label, C) {
   const [c, g] = canvas(1200, 460), r = rng(4);

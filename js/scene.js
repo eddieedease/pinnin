@@ -7,7 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { BALL_R, COLORS as C, PLATFORM_Z } from './layout.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { playfieldArt, platformArt, plateArt, capArt, meshArt, wallArt, smokeArt, wornMetal, concrete, greaseMap, texture } from './art.js';
+import { playfieldArt, platformArt, plateArt, capArt, meshArt, wallArt, smokeArt, wornMetal, concrete, greaseMap, scoreArt, texture } from './art.js';
 
 const V = (x, y, z = 0) => new THREE.Vector3(x, z, -y);   // table inches -> world
 const UP = new THREE.Vector3(0, 1, 0);
@@ -116,6 +116,7 @@ export class Scene {
     this.buildAlley();
     this.buildBolts();
     this.balls = [];
+    this.popups = []; this.scoreMaps = {};
 
     const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(this.renderer, target);
@@ -432,6 +433,47 @@ export class Scene {
     return ball;
   }
 
+  // Float the points up from where they were scored. Bigger scores are larger and stay longer.
+  popup(points, x, y, z) {
+    const tier = points >= 5000 ? 2 : points >= 500 ? 1 : 0;
+    const map = (this.scoreMaps[points] ||= scoreArt(points.toLocaleString('en-US'), [C.bone, C.hazard, 0xe8562f][tier]));
+    let p = this.popups.find((q) => !q.sprite.visible);
+    if (!p) {
+      if (this.popups.length < 24) {
+        p = { sprite: new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false })) };
+        p.sprite.renderOrder = 10; this.scene.add(p.sprite); this.popups.push(p);
+      } else p = this.popups.reduce((a, q) => (q.age / q.life > a.age / a.life ? q : a));
+    }
+    const m = p.sprite.material;
+    if (!m.map !== !map) m.needsUpdate = true;
+    m.map = map; m.rotation = (Math.random() - 0.5) * 0.24;
+    Object.assign(p, { age: 0, life: [0.9, 1.2, 1.9][tier], size: [1.25, 1.75, 2.9][tier], ratio: map.image.width / map.image.height });
+    // Keep wide numbers inside the side rails.
+    const half = (p.size * p.ratio) / 2, { left, right } = this.table.bounds;
+    p.from = V(Math.min(right - half, Math.max(left + half, x)), y, z + 1.4);
+    p.sprite.visible = true;
+  }
+
+  clearPopups() { for (const p of this.popups) p.sprite.visible = false; }
+
+  updatePopups(dt) {
+    for (const p of this.popups) {
+      if (!p.sprite.visible) continue;
+      p.age += dt;
+      const u = p.age / p.life;
+      if (u >= 1) { p.sprite.visible = false; continue; }
+      // Punch in past full size, settle, drift up-table, then fade.
+      const punch = p.age < 0.08 ? 0.4 + (p.age / 0.08) * 0.9 : 1 + 0.3 * Math.exp(-(p.age - 0.08) * 14);
+      const s = p.size * punch;
+      p.sprite.scale.set(s * p.ratio, s, 1);
+      p.sprite.position.copy(p.from); p.sprite.position.y += 1.6 * u; p.sprite.position.z -= 1.8 * u;
+      // If the player is looking elsewhere, hold the number at the edge of the view.
+      const n = p.sprite.position.clone().project(this.camera), edge = 1 - s / 14;
+      if (Math.abs(n.y) > edge) { n.y = Math.sign(n.y) * edge; p.sprite.position.copy(n.unproject(this.camera)); }
+      p.sprite.material.opacity = Math.min(1, (1 - u) * 2.5);
+    }
+  }
+
   setLamp(id, on, blink = false) { const l = this.lights[id]; if (l) { l.on = on; l.blink = blink; } }
   flash(id, amount = 1) { const l = this.lights[id]; if (l) l.flash = amount; }
   pulseBumper(id) { this.bumperRings[id].t = 1; this.flash(id, 1.5); }
@@ -534,6 +576,7 @@ export class Scene {
     this.fans.forEach((f, i) => { f.rotation.z -= dt * (i ? 1.1 : 2.6); });
     this.smoke.forEach((s, i) => { const u = (time * 0.025 + i / 8) % 1; s.position.y = -36 + u * 34; s.material.opacity = 0.13 * Math.sin(u * Math.PI); s.material.rotation = i + time * 0.03; });
     this.film.uniforms.time.value = time;
+    this.updatePopups(dt);
     // The work lamp has a bad connection.
     const dip = Math.sin(time * 0.7) > 0.985 ? 0.72 + 0.28 * Math.sin(time * 60) : 1;
     this.key.intensity = 8200 * dip;

@@ -1,0 +1,6 @@
+{
+  "name": "pinnin",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node test/shots.mjs" }
+}

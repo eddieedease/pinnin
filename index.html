@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PinniN // Rust District</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+  </script>
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <section class="hud left">
+    <p class="brand">PinniN</p>
+    <div class="score" id="score">0</div>
+    <dl>
+      <div><dt>Ball</dt><dd id="ball">1</dd></div>
+      <div><dt>Bonus</dt><dd id="mult">1x</dd></div>
+      <div><dt>Best</dt><dd id="best">0</dd></div>
+    </dl>
+    <p class="message" id="message" role="status"></p>
+  </section>
+
+  <section class="hud right" id="help">
+    <h2>Controls</h2>
+    <ul class="keys">
+      <li><span><kbd>←</kbd> <kbd>→</kbd></span> Flippers (also A / D)</li>
+      <li><span><kbd>Space</kbd></span> Hold and release to plunge</li>
+      <li><span><kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd></span> Nudge</li>
+      <li><span><kbd>−</kbd> <kbd>+</kbd></span> Game speed</li>
+      <li><span><kbd>C</kbd></span> Change camera</li>
+      <li><span><kbd>P</kbd></span> Pause</li>
+      <li><span><kbd>M</kbd></span> Sound on or off</li>
+      <li><span><kbd>F</kbd></span> Fullscreen</li>
+      <li><span><kbd>H</kbd></span> Hide this panel</li>
+    </ul>
+    <h2>Shots</h2>
+    <ul class="shots">
+      <li class="teal">Data Stream ramp returns to the left flipper</li>
+      <li class="blood">Skyway ramp climbs to The Grid</li>
+      <li class="olive">Drop all 3 ICE targets to open the uplink lift</li>
+      <li class="hazard">Overclock exit on The Grid starts multiball</li>
+    </ul>
+  </section>
+
+  <main id="menu">
+    <h1 id="title" aria-label="PinniN"></h1>
+    <p class="place">Rust District</p>
+    <h2 id="menuTitle" hidden></h2>
+    <p id="menuNote" role="status"></p>
+    <button id="play" type="button">Play</button>
+    <button id="full" type="button">Fullscreen</button>
+    <button id="sound" type="button">Sound: on</button>
+    <button id="quit" type="button" hidden>Quit to start</button>
+    <p class="hint"><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd> to choose. In play: <kbd>←</kbd> <kbd>→</kbd> flippers, <kbd>Space</kbd> plunger.</p>
+  </main>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

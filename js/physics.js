@@ -1,19 +1,19 @@
 // Fixed-step pinball physics. The ball is 2D on each layer and 1D on rails.
 // No three.js in here, so it also runs headless in node (see test/shots.mjs).
-import { BALL_R, PLATFORM_Z } from './layout.js';
+import { BALL_R } from './kit.js';
 
 export const DT = 1 / 1000;
 const G = 48;             // table slope, in/s^2 (rolling-ball corrected)
 const G_RAIL = 121;       // vertical gravity along rails, softened so ramps are makeable
 const G_FALL = 386;
 const MAX_V = 230;
-const FLOOR = [0, PLATFORM_Z];
 
 const FLIP = { accelUp: 4200, maxUp: 36, accelDown: 1500, maxDown: 20 };
 
 export class Physics {
   constructor(table, onEvent = () => {}, random = Math.random) {
     this.table = table;
+    this.floor = [0, table.second.z];
     this.emit = onEvent;
     this.random = random;
     this.balls = [];
@@ -48,7 +48,7 @@ export class Physics {
 
   addBall(x, y, layer = 0) {
     const b = {
-      x, y, z: FLOOR[layer], vx: 0, vy: 0, vz: 0, layer, rail: null, s: 0, v: 0,
+      x, y, z: this.floor[layer], vx: 0, vy: 0, vz: 0, layer, rail: null, s: 0, v: 0,
       off: [0, 0, 0], held: 0, inside: new Set(), still: 0,
     };
     this.balls.push(b);
@@ -167,13 +167,13 @@ export class Physics {
   stepField(b, dt) {
     const T = this.table;
     b.vy -= G * dt;
-    const drag = 1 - 0.09 * dt;
+    const drag = 1 - (b.layer ? T.second.drag : 0.09) * dt;
     b.vx *= drag; b.vy *= drag;
     const sp = Math.hypot(b.vx, b.vy);
     if (sp > MAX_V) { b.vx *= MAX_V / sp; b.vy *= MAX_V / sp; }
     b.x += b.vx * dt; b.y += b.vy * dt;
 
-    const floor = FLOOR[b.layer];
+    const floor = this.floor[b.layer];
     if (b.z > floor || b.vz !== 0) {
       b.vz -= G_FALL * dt; b.z += b.vz * dt;
       if (b.z <= floor) { b.z = floor; b.vz = b.vz < -25 ? -b.vz * 0.3 : 0; }
@@ -205,15 +205,15 @@ export class Physics {
         this.emit('scoop', null, b);
       }
     } else {
-      const { a, b: c } = T.jackpotExit;
+      const { exit, drain } = T.second, { a, b: c } = exit;
       const beyond = (c[0] - a[0]) * (b.y - a[1]) - (c[1] - a[1]) * (b.x - a[0]);
       if (beyond > 0 && b.x < c[0]) {
-        this.attach(b, T.rails.jackpot, 0.3, Math.max(14, Math.min(40, Math.hypot(b.vx, b.vy))));
-        this.emit('jackpot', null, b);
-      } else if (b.y < 31.4) {
-        const r = T.rails.gridDrain;
-        this.attach(b, r, Math.min(r.nearest([b.x, b.y, b.z]), 5), 10);
-        this.emit('gridDrain', null, b);
+        this.attach(b, T.rails[exit.rail], 0.3, Math.max(14, Math.min(40, Math.hypot(b.vx, b.vy))));
+        this.emit(exit.event, null, b);
+      } else if (b.y < drain.y) {
+        const r = T.rails[drain.rail];
+        this.attach(b, r, Math.min(r.nearest([b.x, b.y, b.z]), drain.maxS), 10);
+        this.emit(drain.event, null, b);
       }
     }
   }
@@ -268,7 +268,7 @@ export class Physics {
     b.x = c.x + nx * min; b.y = c.y + ny * min;
     const hit = this.bounce(b, nx, ny, c.e);
     if (c.bumper && hit > 3) {
-      const kick = b.layer ? 28 : 52;
+      const kick = b.layer ? this.table.second.kick : 52;
       b.vx += nx * kick; b.vy += ny * kick;
       this.emit('bumper', c.bumper, b);
     }

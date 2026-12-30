@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PinniN // Rust District</title>
+  <title>PinniN</title>
   <link rel="stylesheet" href="css/style.css">
   <script type="importmap">
     { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
@@ -45,24 +45,22 @@
       <li><span><kbd>H</kbd></span> Hide this panel</li>
     </ul>
     <h2>Shots</h2>
-    <ul class="shots">
-      <li class="teal">Data Stream ramp returns to the left flipper</li>
-      <li class="blood">Skyway ramp climbs to The Grid</li>
-      <li class="olive">Drop all 3 ICE targets to open the uplink lift</li>
-      <li class="hazard">Overclock exit on The Grid starts multiball</li>
-    </ul>
+    <ul class="shots" id="shots"></ul>
   </section>
 
   <main id="menu">
     <h1 id="title" aria-label="PinniN"></h1>
-    <p class="place">Rust District</p>
+    <p class="place" id="place"></p>
     <h2 id="menuTitle" hidden></h2>
     <p id="menuNote" role="status"></p>
     <button id="play" type="button">Play</button>
+    <button id="choose" type="button">Choose table</button>
     <button id="full" type="button">Fullscreen</button>
     <button id="sound" type="button">Sound: on</button>
     <button id="graphics" type="button">Graphics: auto</button>
     <button id="quit" type="button" hidden>Quit to start</button>
+    <div id="cards"></div>
+    <button id="back" type="button">Back</button>
     <p class="hint"><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd> to choose. In play: <kbd>←</kbd> <kbd>→</kbd> flippers, <kbd>Space</kbd> plunger.</p>
   </main>
   <script type="module" src="js/boot.js"></script>

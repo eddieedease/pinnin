@@ -1,23 +1,9 @@
 // Procedural grunge: worn metal, grime, stencils, playfield print, posters.
-import * as THREE from 'three';
+import { canvas, texture, css, rng } from '../canvas.js';
 
 const FONT = 'Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif';
-const css = (hex, a = 1) => `rgba(${hex >> 16},${(hex >> 8) & 255},${hex & 255},${a})`;
-const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const N = 512;
 
-export function canvas(w, h) {
-  const c = document.createElement('canvas');
-  c.width = Math.round(w); c.height = Math.round(h);
-  return [c, c.getContext('2d')];
-}
-export function texture(c, { color = true, repeat } = {}) {
-  const t = new THREE.CanvasTexture(c);
-  if (color) t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat); }
-  return t;
-}
 
 // Tileable fractal value noise, stretched to 0..1.
 function noise(seed, base = 4, octaves = 6) {
@@ -321,12 +307,6 @@ export function wallArt(C) {
   return texture(c);
 }
 
-// Soft round shadow for machines that skip live shadows.
-export function blobArt() {
-  const [c, g] = canvas(64, 64), q = g.createRadialGradient(32, 32, 4, 32, 32, 31);
-  q.addColorStop(0, 'rgba(0,0,0,.75)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64);
-  return texture(c);
-}
 
 export function smokeArt() {
   const c = pixels((i, x, y) => { const d = Math.hypot(x - 256, y - 256) / 256; return [200, 185, 160, 255 * smooth(0.35, 0.9, NA[i]) * smooth(1, 0.2, d)]; });

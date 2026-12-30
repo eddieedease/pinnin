@@ -1,29 +1,21 @@
-// THE TABLE. Everything about the layout lives here; physics and rendering both read it.
+// RUST DISTRICT. Everything about the layout lives here; physics and rendering both read it.
 // Units are inches. Origin is bottom centre, x right, y up-table, z height.
 // Layer 0 is the main playfield, layer 1 the raised glass platform ("The Grid").
-import { Rail } from './rail.js';
+import { arc, mirror, flipper, makeRails, mouth } from '../kit.js';
 
-export const BALL_R = 0.53;
 export const PLATFORM_Z = 6;
 export const COLORS = {
   teal: 0x3d7f78, blood: 0x9c2a1c, hazard: 0xd9a21b, steel: 0x6d7275,
   olive: 0x6f7a3a, rust: 0xa8511f, amber: 0xffa030, bone: 0xcfc4a8,
 };
 
-const deg = Math.PI / 180;
-const arc = (cx, cy, r, a0, a1, n = 24) => Array.from({ length: n + 1 }, (_, i) => {
-  const a = (a0 + (a1 - a0) * (i / n)) * deg;
-  return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-});
-const mirror = (pts) => pts.map(([x, y, ...z]) => [-x, y, ...z]);
 
 export function buildTable() {
   const walls = [], posts = [], targets = [], drops = [], sensors = [], bumpers = [], slings = [];
   const wall = (pts, o = {}) => walls.push({ layer: 0, r: 0.1, h: 1.1, e: 0.35, color: 'teal', ...o, pts });
 
   // ---- Rails -------------------------------------------------------------
-  const rails = {};
-  const rail = (d) => { rails[d.id] = new Rail(d); };
+  const defs = [], rail = (d) => defs.push(d);
 
   // Left ramp: climbs beside the platform, U-turns, wireform home to left inlane.
   rail({
@@ -60,9 +52,7 @@ export function buildTable() {
     points: [[-4.4, 40.8, 6.0], [-5.5, 41.4, 5.9], [-6.7, 41.1, 5.7], [-7.7, 39.95, 5.36]],
     end: { rail: 'leftRamp' },
   });
-  for (const r of Object.values(rails)) {
-    if (r.end.rail) r.end.s = rails[r.end.rail].nearest(r.pts[r.n]);
-  }
+  const rails = makeRails(defs);
 
   // ---- Main playfield walls ----------------------------------------------
   // Outer shell, left side round the top and down the outside of the shooter lane.
@@ -83,12 +73,7 @@ export function buildTable() {
 
   // Ramp mouths: side walls up to where the ball fits underneath, then a roof line behind.
   for (const [id, sx] of [['leftRamp', -1], ['rightRamp', 1]]) {
-    const r = rails[id], end = r.sAtHeight(1.3), L = [], R = [];
-    for (let s = 0; s <= end + 0.01; s += end / 8) {
-      const p = r.at(s), t = r.tangent(s), l = Math.hypot(t[0], t[1]), w = r.width + 0.1;
-      L.push([p[0] - (t[1] / l) * w, p[1] + (t[0] / l) * w]);
-      R.push([p[0] + (t[1] / l) * w, p[1] - (t[0] / l) * w]);
-    }
+    const r = rails[id], { left: L, right: R } = mouth(r);
     const inner = sx < 0 ? R : L, outer = sx < 0 ? L : R;
     wall(L, { color: r.color, h: 0.8 });
     wall(R, { color: r.color, h: 0.8 });
@@ -154,22 +139,23 @@ export function buildTable() {
   for (const s of [-1, 1]) posts.push({ layer: 0, x: s * 5.2, y: 31.7, r: 0.16, h: PLATFORM_Z });
 
   // ---- Flippers ----------------------------------------------------------
-  const flip = (id, side, layer, x, y, len, r0, r1) => {
-    const L = side === 'left';
-    return { id, side, layer, x, y, len, r0, r1, rest: (L ? -29 : 209) * deg, up: (L ? 27 : 153) * deg };
-  };
   const flippers = [
-    flip('flipL', 'left', 0, -3.75, 6.5, 3.0, 0.42, 0.24),
-    flip('flipR', 'right', 0, 3.75, 6.5, 3.0, 0.42, 0.24),
-    flip('miniL', 'left', 1, -3.0, 33.4, 2.05, 0.32, 0.2),
-    flip('miniR', 'right', 1, 3.0, 33.4, 2.05, 0.32, 0.2),
+    flipper('flipL', 'left', 0, -3.75, 6.5, 3.0, 0.42, 0.24),
+    flipper('flipR', 'right', 0, 3.75, 6.5, 3.0, 0.42, 0.24),
+    flipper('miniL', 'left', 1, -3.0, 33.4, 2.05, 0.32, 0.2),
+    flipper('miniR', 'right', 1, 3.0, 33.4, 2.05, 0.32, 0.2),
   ];
 
   return {
     walls, posts, targets, drops, sensors, spinners, bumpers, slings, gates, flippers, rails,
     scoop: { x: 0, y: 28.6, r: 0.6 },
     plunger: { x: 10.75, y: 3.65, tip: 3.1, travel: 1.7 },
-    jackpotExit: { a: [-5.3, 40], b: [-3.6, 41.8] },
+    // The second level: its height, how it slows the ball, how hard bumpers kick, and the ways out.
+    second: {
+      z: PLATFORM_Z, drag: 0.09, kick: 28,
+      exit: { a: [-5.3, 40], b: [-3.6, 41.8], rail: 'jackpot', event: 'jackpot' },
+      drain: { y: 31.4, rail: 'gridDrain', event: 'gridDrain', maxS: 5 },
+    },
     bounds: { left: -10.3, right: 11.9, bottom: 0, top: 44.4 },
   };
 }

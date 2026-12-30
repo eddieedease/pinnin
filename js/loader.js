@@ -6,6 +6,7 @@ export function progress(fraction, label) {
   $('loadBox').setAttribute('aria-valuenow', Math.round(fraction * 100));
   if (label) $('loadText').textContent = label;
 }
+export function begin(label) { document.body.dataset.loading = ''; $('loader').hidden = false; progress(0, label); }
 export function done() { delete document.body.dataset.loading; $('loader').hidden = true; }
 export function fail(error) {
   console.error(error);

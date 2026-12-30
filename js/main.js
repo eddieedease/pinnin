@@ -1,23 +1,63 @@
-import { buildTable, COLORS } from './layout.js';
+import { TABLES } from './tables.js';
 import { Physics, DT } from './physics.js';
-import { Scene, LEVELS } from './scene.js';
+import { createRenderer, LEVELS } from './scene.js';
 import { Game } from './game.js';
 import { Sound } from './sound.js';
-import { titleArt, artSteps } from './art.js';
-import { progress, breathe, done } from './loader.js';
+import { progress, breathe, done, fail, begin } from './loader.js';
 import { DOWNLOAD_SHARE } from './boot.js';
 
 const $ = (id) => document.getElementById(id);
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 
-const table = buildTable();
 const sound = new Sound();
-let game, view;
-const physics = new Physics(table, (kind, id, ball) => {
-  if (game?.state !== 'playing') return;
-  sound.play(kind, typeof id === 'number' ? id : 1);
-  game.event(kind, id, ball);
-});
+// The table on screen. Tables are built the first time they are picked, then kept.
+let table, physics, view, game, renderer;
+const built = new Map();
+
+async function build(def, report) {
+  const s = { def, layout: def.build() };
+  s.physics = new Physics(s.layout, (kind, id, ball) => {
+    if (s.game?.state !== 'playing') return;
+    sound.play(kind, typeof id === 'number' ? id : 1, id);
+    s.game.event(kind, id, ball);
+  });
+  s.view = new def.Scene(renderer, s.layout, s.physics);
+  s.view.onSplash = (power) => sound.play('splash', power);
+  const paint = def.prepare(), steps = [...paint, ...s.view.buildSteps()];
+  for (const [i, step] of steps.entries()) {
+    report((i / steps.length) * 0.8, def.loading[i < Math.max(2, paint.length) ? 0 : 1]);
+    await breathe(); step();
+  }
+  s.game = new def.Rules(s.physics, s.view, sound, def.bestKey);
+  s.title = def.title('PinniN');
+  return s;
+}
+
+// Put a table on screen, with its look, sounds and high score.
+async function showTable(def, report) {
+  document.body.dataset.table = def.id;
+  const s = built.get(def) || await build(def, report);
+  built.set(def, s);
+  if (table) view.leave();
+  ({ physics, view, game } = s); table = def;
+  sound.use(def.voice); view.enter();
+  let tries = 0;
+  await applyQuality(async () => { report(0.82 + 0.05 * tries++, 'Tuning graphics for this computer'); await breathe(); });
+  view.setupCamera(); view.update(0, 0);
+  store.set('edpin-table', def.id);
+  document.title = `PinniN // ${def.name}`;
+  $('place').textContent = def.name; $('title').replaceChildren(s.title);
+  $('shots').replaceChildren(...def.shots.map(([color, text]) => Object.assign(document.createElement('li'), { className: color, textContent: text })));
+  // Handy from the console while tuning a layout.
+  window.pinnin = { table: s.layout, physics, view, game, sound, watch, built };
+}
+
+async function chooseTable(def) {
+  if (def === table) return openMenu('start');
+  menu = 'loading'; release(); view.menuOpen = true;
+  document.body.dataset.table = def.id; begin(def.loading[0]); await breathe();
+  try { await showTable(def, progress); progress(1); await breathe(); openMenu('start'); done(); $('play').focus({ preventScroll: true }); } catch (e) { fail(e); }
+}
 
 // Graphics quality: automatic unless the player picked a level in the menu.
 let quality = LEVELS.findIndex((l) => l.name === store.get('edpin-quality'));   // -1 = automatic
@@ -76,9 +116,10 @@ let menu = 'loading', charge = 0, charging = false, nudgeWait = 0, notch = 0;
 
 // ---- Menu: start screen, pause and game over share one panel ----------------
 const MENUS = {
-  start: { play: 'Play', note: () => (game.best ? `Best score ${game.best.toLocaleString('en-US')}` : 'Three balls. No refunds.') },
+  start: { play: 'Play', note: () => (game.best ? `Best score ${game.best.toLocaleString('en-US')}` : table.note) },
   paused: { play: 'Resume', title: 'Paused', note: () => `Score ${game.score.toLocaleString('en-US')}` },
   over: { play: 'Play again', title: 'Game over', note: () => `Score ${game.score.toLocaleString('en-US')}` },
+  tables: { title: 'Choose a table', note: () => 'Each table keeps its own best score.' },
 };
 function openMenu(kind) {
   menu = kind; release();
@@ -89,8 +130,18 @@ function openMenu(kind) {
     ? 'This browser is not using your graphics chip, so the game will be slow. Turn on hardware acceleration in the browser settings.'
     : m.note();
   $('play').textContent = m.play;
-  $('quit').hidden = kind === 'start';
-  $('play').focus({ preventScroll: true });
+  $('quit').hidden = kind === 'start'; $('choose').hidden = kind === 'paused';
+  if (kind === 'tables') { showCards(); $('table-' + table.id).focus({ preventScroll: true }); } else $('play').focus({ preventScroll: true });
+}
+function showCards() {
+  $('cards').replaceChildren(...TABLES.map((def) => {
+    const b = document.createElement('button'), best = Game.readBest(def.bestKey);
+    b.type = 'button'; b.id = 'table-' + def.id; b.onclick = () => chooseTable(def);
+    const add = (tag, text, o) => b.append(Object.assign(document.createElement(tag), { textContent: text, ...o }));
+    add('img', '', { src: `img/${def.id}.jpg`, alt: '' });
+    add('strong', def.name); add('span', def.about); add('em', best ? `Best ${best.toLocaleString('en-US')}` : 'Not played yet');
+    return b;
+  }));
 }
 function closeMenu() {
   menu = null; view.menuOpen = false;
@@ -112,6 +163,8 @@ function labels() {
   $('sound').textContent = sound.muted ? 'Sound: off' : 'Sound: on';
 }
 $('play').onclick = play;
+$('choose').onclick = () => openMenu('tables');
+$('back').onclick = () => openMenu('start');
 $('full').onclick = fullscreen;
 $('sound').onclick = toggleSound;
 $('graphics').onclick = cycleQuality;
@@ -128,9 +181,10 @@ function nudge(dx, dy) {
   nudgeWait = 0.35; physics.nudge(dx, dy); view.shake = 0.6; sound.play('nudge');
 }
 function menuKey(e) {
-  const buttons = [...document.querySelectorAll('#menu button:not([hidden])')], at = buttons.indexOf(document.activeElement);
+  const buttons = [...document.querySelectorAll('#menu button')].filter((b) => b.offsetParent), at = buttons.indexOf(document.activeElement);
   const move = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.code];
   if (move) { e.preventDefault(); buttons[(at + move + buttons.length) % buttons.length].focus(); sound.play('menu'); }
+  else if (menu === 'tables') { if (e.code === 'Escape' || e.code === 'Backspace') openMenu('start'); }
   else if (at < 0 && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); play(); }
 }
 
@@ -179,6 +233,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const real = Math.max(0, (now - last) / 1000); last = now;
   const dt = Math.min(0.1, real);   // keeps full game speed down to 10 fps
+  if (menu === 'loading') return;
   watch.tick(real);
   if (!menu) {
     if (charging) {
@@ -202,21 +257,10 @@ function frame(now) {
 
 // Called by boot.js once everything is downloaded.
 export async function start() {
-  view = new Scene($('view'), table, physics);
-  const steps = [...artSteps(), ...view.buildSteps()];
-  const at = (f) => DOWNLOAD_SHARE + (1 - DOWNLOAD_SHARE) * f;
-  for (const [i, step] of steps.entries()) {
-    progress(at((i / steps.length) * 0.8), i < 4 ? 'Mixing rust' : 'Welding the table');
-    await breathe(); step();
-  }
-  $('title').append(titleArt('PinniN', COLORS));
-  game = new Game(physics, view, sound);
-  let tries = 0;
-  await applyQuality(async () => { progress(at(0.82 + 0.05 * tries++), 'Tuning graphics for this computer'); await breathe(); });
-  view.setupCamera(); view.update(0, 0);
+  renderer = createRenderer($('view'));
+  const def = TABLES.find((d) => d.id === store.get('edpin-table')) || TABLES[0];
+  await showTable(def, (f, label) => progress(DOWNLOAD_SHARE + (1 - DOWNLOAD_SHARE) * f, label));
   progress(1); await breathe();
   openMenu('start'); done(); $('play').focus({ preventScroll: true });
   last = performance.now(); requestAnimationFrame(frame);
-  // Handy from the console while tuning the layout.
-  window.pinnin = { table, physics, view, game, sound, watch };
 }

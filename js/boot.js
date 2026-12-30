@@ -3,14 +3,25 @@ import { progress, fail } from './loader.js';
 
 // File sizes in KB weight the bar. "npm test" checks that this list is complete.
 export const FILES = {
-  'js/art.js': 22,
-  'js/game.js': 5,
-  'js/layout.js': 8,
-  'js/main.js': 10,
+  'js/canvas.js': 1,
+  'js/game.js': 3,
+  'js/kit.js': 1,
+  'js/main.js': 12,
   'js/physics.js': 13,
+  'js/pool/art.js': 15,
+  'js/pool/layout.js': 8,
+  'js/pool/rules.js': 3,
+  'js/pool/scene.js': 28,
+  'js/pool/voice.js': 5,
   'js/rail.js': 3,
-  'js/scene.js': 43,
-  'js/sound.js': 9,
+  'js/rust/art.js': 21,
+  'js/rust/layout.js': 8,
+  'js/rust/rules.js': 2,
+  'js/rust/scene.js': 21,
+  'js/rust/voice.js': 4,
+  'js/scene.js': 24,
+  'js/sound.js': 5,
+  'js/tables.js': 2,
   'vendor/three/addons/postprocessing/EffectComposer.js': 9,
   'vendor/three/addons/postprocessing/MaskPass.js': 5,
   'vendor/three/addons/postprocessing/OutputPass.js': 4,
@@ -30,6 +41,7 @@ export const DOWNLOAD_SHARE = 0.45;   // the rest of the bar is for building the
 async function boot() {
   const total = Object.values(FILES).reduce((a, b) => a + b, 0);
   let got = 0;
+  try { document.body.dataset.table = localStorage.getItem('edpin-table') || 'rust'; } catch { /* private mode */ }
   progress(0, 'Downloading');
   if (document.createElement('link').relList?.supports?.('modulepreload')) {
     await Promise.all(Object.entries(FILES).map(([file, kb]) => new Promise((next) => {

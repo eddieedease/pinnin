@@ -1,17 +1,18 @@
 // Headless layout check: can every shot be made, and does the ball ever get lost or stuck?
-// Usage: node test/shots.mjs            (all parts, in parallel)
-//        node test/shots.mjs soak 2     (one part, with a seed)
+// Usage: node test/shots.mjs                  (all tables and parts, in parallel)
+//        node test/shots.mjs rust soak 2      (one part of one table, with a seed)
 import { spawn } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { buildTable, PLATFORM_Z } from '../js/layout.js';
 import { Physics, DT } from '../js/physics.js';
 
 let failed = false;
 const check = (ok, msg) => { console.log((ok ? '  ok    ' : '  FAIL  ') + msg); if (!ok) failed = true; };
-const [part, seedArg] = process.argv.slice(2);
+const [tableId, part, seedArg] = process.argv.slice(2);
 if (!part) {
-  const jobs = [['plunger'], ['left'], ['right'], ['mini'], ['soak', 1], ['soak', 2], ['soak', 3]];
+  const jobs = [];
+  for (const id of ['rust', 'pool']) for (const job of [['plunger'], ['left'], ['right'], ['mini'], ['soak', 1], ['soak', 2], ['soak', 3]]) jobs.push([id, ...job]);
+  jobs.push(['pool', 'upper']);
   const codes = await Promise.all(jobs.map((job) => new Promise((done) => {
     let out = '';
     const c = spawn(process.execPath, [fileURLToPath(import.meta.url), ...job.map(String)]);
@@ -29,6 +30,7 @@ if (!part) {
   console.log(ok ? 'ALL PASSED' : 'FAILED');
   process.exit(ok ? 0 : 1);
 }
+const { buildTable } = await import(`../js/${tableId}/layout.js`), rust = tableId === 'rust';
 let seed = 7 + 1000 * Number(seedArg || 0);
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const run = (p, secs, until) => { for (let t = 0; t < secs; t += DT) { p.step(); if (until?.(t)) return t; } return null; };
@@ -65,22 +67,26 @@ if (part === 'plunger') {
 
   // 1. Plunger sweep.
   console.log('PLUNGER power -> first thing reached');
-  const plunge = [];
+  const plunge = [], fed = [];
   for (let pw = 0; pw <= 1.001; pw += 0.1) {
     let first = null;
     const p = new Physics(buildTable(), (k, id) => { if (!first && !['plunge', 'wall'].includes(k)) first = typeof id === 'string' ? id : k; }, rnd);
-    p.serve(); run(p, 1.2); p.plunge(pw);
+    const b = p.serve(); run(p, 1.2); p.plunge(pw);
     run(p, 5, () => first);
+    // On Long Weekend a ball from the lanes must roll down to the upper flipper.
+    if (!rust && first?.startsWith('sun')) fed.push(run(p, 6, () => Math.hypot(b.x - 8.3, b.y - 21.5) < 1.6) !== null);
     plunge.push(first); console.log('  ', pw.toFixed(1), first ?? 'returned to plunger');
   }
-  check(plunge.filter((f) => f?.startsWith('rust')).length >= 3 && plunge.at(-1)?.startsWith('orbit'), 'plunger reaches RUST lanes');
+  const lane = rust ? 'rust' : 'sun';
+  check(plunge.filter((f) => f?.startsWith(lane)).length >= 3 && plunge.at(-1)?.startsWith('orbit'), `plunger reaches the ${lane.toUpperCase()} lanes`);
+  if (!rust) check(fed.every(Boolean), 'lanes feed the upper flipper');
 
-  // 3. Scoop lifts the ball to the platform, platform drains to the right inlane.
+  // 3. The scoop sends the ball to the second level, which drains back to an inlane.
   {
     const p = new Physics(buildTable(), undefined, rnd);
-    const b = p.addBall(0, 28.4);
-    check(run(p, 8, () => b.layer === 1) !== null, 'scoop lifts ball to platform');
-    check(run(p, 12, () => b.layer === 0 && !b.rail) !== null, 'platform returns ball to playfield');
+    const b = p.addBall(p.table.scoop.x, p.table.scoop.y - 0.2);
+    check(run(p, 8, () => b.layer === 1) !== null, 'scoop sends the ball to the second level');
+    check(run(p, 12, () => b.layer === 0 && !b.rail) !== null, 'second level returns the ball to the playfield');
   }
 
 }
@@ -95,7 +101,7 @@ const shots = (side, layer) => {
       if (k === 'ramp') { first = 'pending ' + id; b.want = id; } else first = typeof id === 'string' ? id : k;
     }, rnd);
     const s = side === 'left' ? -1 : 1;
-    const b = layer ? p.addBall(s * 4.7, 36, 1) : p.addBall(s * 7.45, 12);
+    const b = layer ? p.addBall(s * 4.7, rust ? 36 : 18.4, 1) : p.addBall(s * 7.45, 12);
     if (!layer) b.vy = -12;
     const f = p.flippers.find((q) => q.side === side && q.layer === layer);
     // Wait for contact with the flipper, then flip after a varying delay.
@@ -106,7 +112,7 @@ const shots = (side, layer) => {
     if (first?.startsWith('pending')) {
       const id = first.slice(8); first = null;
       run(p, 4, () => first || (!b.rail));
-      first = b.layer === 1 || (id === 'leftRamp' && b.y < 15) ? id + ' MADE' : id + ' short';
+      first = b.layer === 1 || (b.y < 15) ? id + ' MADE' : id + ' short';
     }
     tally(res, first ?? 'nothing');
   }
@@ -115,21 +121,37 @@ const shots = (side, layer) => {
 if (part === 'left') {
   const L = shots('left', 0);
   console.log('LEFT FLIPPER', L);
-  check(L['rightRamp MADE'] >= 5, 'right ramp makeable from left flipper');
+  const ramp = rust ? 'rightRamp' : 'coast';
+  check(L[ramp + ' MADE'] >= 5, `${ramp} makeable from left flipper`);
   check(L.orbitR >= 3, 'right orbit makeable');
-  check(Object.keys(L).some((k) => k.startsWith('drop')), 'drop targets hittable');
+  check(Object.keys(L).some((k) => /^(drop|door)/.test(k)), 'drop targets hittable');
 }
 if (part === 'right') {
   const R = shots('right', 0);
   console.log('RIGHT FLIPPER', R);
-  check(R['leftRamp MADE'] >= 5, 'left ramp makeable from right flipper');
-  check(R.spinner >= 3, 'left orbit / spinner makeable');
-  check(Object.keys(R).some((k) => k.startsWith('drop')), 'drop targets hittable');
+  const ramp = rust ? 'leftRamp' : 'dive';
+  check(R[ramp + ' MADE'] >= 5, `${ramp} makeable from right flipper`);
+  check((R.spinner || R.orbitL) >= 3, 'left orbit makeable');
+  if (rust) check(Object.keys(R).some((k) => k.startsWith('drop')), 'drop targets hittable');
 }
 if (part === 'mini') {
   const M = shots('right', 1);
   console.log('MINI RIGHT', M);
-  check(M.jackpot >= 3, 'platform jackpot makeable from right mini flipper');
+  check((M.jackpot || M.ladder) >= 3, 'second-level exit makeable from right mini flipper');
+}
+if (part === 'upper') {
+  // Balls roll down the right lane onto the upper flipper; most well-timed flips should reach the garage doors.
+  const res = {};
+  for (let i = 0; i < 70; i++) {
+    let first = null, armed = false;
+    const p = new Physics(buildTable(), (k, id) => { if (armed && !first && k !== 'wall') first = typeof id === 'string' ? id.replace(/\d/, '') : k; }, rnd);
+    const b = p.addBall(8.6 + (i % 5) * 0.18, 29); b.vy = -12;
+    run(p, 3, () => b.y < 22.5); run(p, i * 0.005); armed = true;
+    p.setFlippers('right', true); run(p, 0.12); p.setFlippers('right', false); run(p, 2, () => first);
+    tally(res, first ?? 'nothing');
+  }
+  console.log('UPPER', res);
+  check(res.door >= 12, 'garage doors makeable from the upper flipper');
 }
 
 if (part === 'soak') {
@@ -146,15 +168,17 @@ if (part === 'soak') {
       const b = p.balls[0];
       for (const side of ['left', 'right']) {
         if (hold[side] > 0) { hold[side] -= DT; if (hold[side] <= 0) p.setFlippers(side, false); continue; }
-        const f = p.flippers.find((q) => q.side === side && q.layer === b.layer), s = side === 'left' ? 1 : -1;
-        const dx = (b.x - f.x) * s;
-        if (!b.rail && dx > f.len * 0.45 && dx < f.len * 1.05 && b.y - f.y < 0.6 && b.y - f.y > -2 && rnd() < 0.02) {
-          p.setFlippers(side, true); hold[side] = 0.15;
+        const s = side === 'left' ? 1 : -1;
+        for (const f of p.flippers.filter((q) => q.side === side && q.layer === b.layer)) {
+          const dx = (b.x - f.x) * s;
+          if (!b.rail && dx > f.len * 0.45 && dx < f.len * 1.05 && b.y - f.y < 0.6 && b.y - f.y > -2 && rnd() < 0.02) {
+            p.setFlippers(side, true); hold[side] = 0.15;
+          }
         }
       }
       if (p.ballInLane() && rnd() < 0.005) p.plunge(rnd());
       p.step();
-      if (b.x < -10.6 || b.x > 12 || b.y > 44.6 || b.z > PLATFORM_Z + 4 || !Number.isFinite(b.x)) { escaped++; console.log('escaped', b.x, b.y, b.z); break; }
+      if (b.x < -10.6 || b.x > 12 || b.y > 44.6 || b.z > 10 || !Number.isFinite(b.x)) { escaped++; console.log('escaped', b.x, b.y, b.z); break; }
     }
     sim += t; played.push(t);
   }

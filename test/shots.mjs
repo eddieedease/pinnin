@@ -12,7 +12,9 @@ const [tableId, part, seedArg] = process.argv.slice(2);
 if (!part) {
   const jobs = [];
   for (const id of ['rust', 'pool']) for (const job of [['plunger'], ['left'], ['right'], ['mini'], ['soak', 1], ['soak', 2], ['soak', 3]]) jobs.push([id, ...job]);
-  jobs.push(['pool', 'upper']);
+  jobs.push(['pool', 'upper'], ['book', 'plunger']);
+  for (const page of [0, 1, 2]) jobs.push(['book', 'left', page], ['book', 'right', page], ['book', 'soak', page]);
+  for (const s of [1, 2, 3]) jobs.push(['book', 'story', s]);
   const codes = await Promise.all(jobs.map((job) => new Promise((done) => {
     let out = '';
     const c = spawn(process.execPath, [fileURLToPath(import.meta.url), ...job.map(String)]);
@@ -30,7 +32,8 @@ if (!part) {
   console.log(ok ? 'ALL PASSED' : 'FAILED');
   process.exit(ok ? 0 : 1);
 }
-const { buildTable } = await import(`../js/${tableId}/layout.js`), rust = tableId === 'rust';
+const { buildTable } = await import(`../js/${tableId}/layout.js`), rust = tableId === 'rust', book = tableId === 'book';
+const PAGE = book ? Number(seedArg || 0) : 0;   // the pop-up book is checked page by page
 let seed = 7 + 1000 * Number(seedArg || 0);
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const run = (p, secs, until) => { for (let t = 0; t < secs; t += DT) { p.step(); if (until?.(t)) return t; } return null; };
@@ -74,15 +77,18 @@ if (part === 'plunger') {
     const b = p.serve(); run(p, 1.2); p.plunge(pw);
     run(p, 5, () => first);
     // On Long Weekend a ball from the lanes must roll down to the upper flipper.
-    if (!rust && first?.startsWith('sun')) fed.push(run(p, 6, () => Math.hypot(b.x - 8.3, b.y - 21.5) < 1.6) !== null);
+    if (tableId === 'pool' && first?.startsWith('sun')) fed.push(run(p, 6, () => Math.hypot(b.x - 8.3, b.y - 21.5) < 1.6) !== null);
     plunge.push(first); console.log('  ', pw.toFixed(1), first ?? 'returned to plunger');
   }
-  const lane = rust ? 'rust' : 'sun';
+  const lane = { rust: 'rust', pool: 'sun', book: 'star' }[tableId];
   check(plunge.filter((f) => f?.startsWith(lane)).length >= 3 && plunge.at(-1)?.startsWith('orbit'), `plunger reaches the ${lane.toUpperCase()} lanes`);
-  if (!rust) check(fed.every(Boolean), 'lanes feed the upper flipper');
+  if (tableId === 'pool') check(fed.every(Boolean), 'lanes feed the upper flipper');
 
   // 3. The scoop sends the ball to the second level, which drains back to an inlane.
-  {
+  if (book) {
+    const p = new Physics(buildTable(), undefined, rnd), b = p.addBall(0, p.table.scoop.y - 0.2);
+    check(run(p, 9, () => b.layer === 0 && !b.rail && !b.held && b.y < 13 && b.x < -7) !== null, 'the bookmark carries the ball to the left inlane');
+  } else {
     const p = new Physics(buildTable(), undefined, rnd);
     const b = p.addBall(p.table.scoop.x, p.table.scoop.y - 0.2);
     check(run(p, 8, () => b.layer === 1) !== null, 'scoop sends the ball to the second level');
@@ -100,6 +106,7 @@ const shots = (side, layer) => {
       if (first || !armed || ['wall', 'inlane'].includes(k)) return;
       if (k === 'ramp') { first = 'pending ' + id; b.want = id; } else first = typeof id === 'string' ? id : k;
     }, rnd);
+    p.page = PAGE; p.time = rnd() * 20;
     const s = side === 'left' ? -1 : 1;
     const b = layer ? p.addBall(s * 4.7, rust ? 36 : 18.4, 1) : p.addBall(s * 7.45, 12);
     if (!layer) b.vy = -12;
@@ -112,13 +119,21 @@ const shots = (side, layer) => {
     if (first?.startsWith('pending')) {
       const id = first.slice(8); first = null;
       run(p, 4, () => first || (!b.rail));
-      first = b.layer === 1 || (b.y < 15) ? id + ' MADE' : id + ' short';
+      first = b.layer === 1 || (b.y < 15) || (book && b.rail?.id.startsWith('ribbon')) ? id + ' MADE' : id + ' short';
     }
     tally(res, first ?? 'nothing');
   }
   return res;
 };
-if (part === 'left') {
+if (book && (part === 'left' || part === 'right')) {
+  const S = shots(part, 0), L = part === 'left', hit = (re) => Object.entries(S).reduce((n, [k, v]) => n + (re.test(k) ? v : 0), 0);
+  console.log(`PAGE ${PAGE + 1} ${part.toUpperCase()} FLIPPER`, S);
+  const ramp = [L && 'riverR', !L && 'stair', L ? 'wingR' : 'wingL'][PAGE];
+  if (ramp) check(S[ramp + ' MADE'] >= 5, `${ramp} makeable from ${part} flipper`);
+  if (PAGE === 1) check(hit(/^gate/) >= 8, 'castle gate hittable'); else check(S.scoop >= 3, 'bookmark makeable');
+  if (PAGE === 0) check(hit(/^lantern/) >= 8, 'lanterns hittable');
+  if (PAGE === 2) check(S.dragon >= 8, 'dragon hittable');
+} else if (part === 'left') {
   const L = shots('left', 0);
   console.log('LEFT FLIPPER', L);
   const ramp = rust ? 'rightRamp' : 'coast';
@@ -126,7 +141,7 @@ if (part === 'left') {
   check(L.orbitR >= 3, 'right orbit makeable');
   check(Object.keys(L).some((k) => /^(drop|door)/.test(k)), 'drop targets hittable');
 }
-if (part === 'right') {
+if (part === 'right' && !book) {
   const R = shots('right', 0);
   console.log('RIGHT FLIPPER', R);
   const ramp = rust ? 'leftRamp' : 'dive';
@@ -162,7 +177,7 @@ if (part === 'soak') {
   let sim = 0;
   for (let g = 0; g < 20; g++) {
     const p = new Physics(buildTable(), (k, id) => tally(ev, k === 'neon' ? id : k), rnd);
-    p.serve(); run(p, 1.2); p.plunge(0.2 + rnd() * 0.8);
+    p.page = PAGE; p.serve(); run(p, 1.2); p.plunge(0.2 + rnd() * 0.8);
     let hold = { left: 0, right: 0 }, t = 0;
     for (; t < 90 && p.balls.length; t += DT) {
       const b = p.balls[0];
@@ -187,5 +202,33 @@ if (part === 'soak') {
   console.log(`  median ball ${sorted[10].toFixed(1)}s, max ${sorted[19].toFixed(1)}s, ${(sim / ((performance.now() - t0) / 1000)).toFixed(0)}x realtime`);
   check(escaped === 0, 'ball never leaves the table');
   check((ev.unstick || 0) < 4, `ball rarely sticks (${ev.unstick || 0} times in ${sim.toFixed(0)}s)`);
+}
+if (part === 'story') {
+  // 5. The same robot plays the real rules: every chapter must be finishable, again and again.
+  const { BookGame } = await import('../js/book/rules.js');
+  const calls = {}, view = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => tally(calls, k)) }), sound = { play: (n) => tally(calls, 'sound ' + n) };
+  let g = null, multi = 0, stuck = 0, games = 0, bad = 0;
+  const turned = {}, p = new Physics(buildTable(), (k, id, b) => { if (k === 'unstick') stuck++; g?.event(k, id, b); }, rnd);
+  g = new BookGame(p, view, sound, 'none');
+  const open = g.open.bind(g); g.open = (c) => { if (g.state === 'playing') tally(turned, c); open(c); };
+  const hold = { left: 0, right: 0 }, minutes = 14;
+  for (let t = 0; t < minutes * 60; t += DT) {
+    if (g.state !== 'playing') { games++; g.start(); }
+    if (p.ballInLane() && rnd() < 0.003) p.plunge(rnd());
+    for (const side of ['left', 'right']) {
+      if (hold[side] > 0) { if ((hold[side] -= DT) <= 0) p.setFlippers(side, false); continue; }
+      for (const f of p.flippers) if (f.side === side) for (const b of p.balls) {
+        const dx = (b.x - f.x) * (side === 'left' ? 1 : -1);
+        if (!b.rail && dx > f.len * 0.4 && dx < f.len && b.y - f.y < 0.6 && b.y - f.y > -2.2 && rnd() < 0.03) { p.setFlippers(side, true); hold[side] = 0.15; }
+      }
+    }
+    p.step(); g.update(DT);
+    if (p.balls.length > 1) multi += DT;
+    if (p.page !== g.chapter || p.balls.length > 3 || p.balls.some((b) => b.x < -10.6 || b.x > 12 || b.y > 44.6 || !Number.isFinite(b.x))) bad++;
+  }
+  console.log(`STORY ${minutes} min, ${games} games, chapters opened`, turned, `multiball ${multi.toFixed(0)}s, best ${g.best}, freed ${stuck}`);
+  check(bad === 0, 'page, balls and rules always agree');
+  check(turned[1] && turned[2], 'chapters one and two can be finished');
+  check(stuck < 4, `ball rarely sticks (${stuck})`);
 }
 process.exit(failed ? 1 : 0);

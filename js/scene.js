@@ -105,7 +105,7 @@ export class Scene {
   // look: { exposure, toneMapping, background, fog, film: { vignette, grain, fringe }, hemi: [full, no lamps, cheap] }
   constructor(renderer, table, physics, look) {
     this.table = table; this.physics = physics; this.renderer = renderer; this.look3d = look;
-    this.floor = [0, table.second.z];
+    this.floor = [0, table.second?.z ?? 0];
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(look.background);
     if (look.fog) this.scene.fog = new THREE.Fog(...look.fog);
@@ -173,7 +173,7 @@ export class Scene {
   cheapMaterial(m) {
     if (!m.isMeshStandardMaterial) return m;
     return (m.userData.cheap ||= new THREE.MeshLambertMaterial({
-      color: m.color, map: m.map, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity,
+      color: m.color, map: m.map, vertexColors: m.vertexColors, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity,
       side: m.side, transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite,
     }));
   }

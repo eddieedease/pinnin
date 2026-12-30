@@ -5,6 +5,9 @@
   --bg: 18 42 118; --panel: #2450ad; --panel-hover: #2f62c9; --edge: #8fdcea; --stripe: #fffaf0;
   --display: "Avenir Next", Futura, "Century Gothic", "URW Gothic", "Trebuchet MS", sans-serif; --body: "Avenir Next", Futura, "Century Gothic", "URW Gothic", "Trebuchet MS", sans-serif;
   --script: "Brush Script MT", "Segoe Script", "Snell Roundhand", cursive; }
+[data-table="book"] { --bone: #fff3dc; --dim: #c9bfe6; --hazard: #f0b445; --blood: #c93a45; --teal: #7fd0c4; --olive: #f2938a; --ink: #3a1c3f;
+  --bg: 28 27 74; --panel: #3a3686; --panel-hover: #4b46a3; --edge: #db6a7e; --stripe: #fff3dc;
+  --display: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; --body: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; background: rgb(var(--bg)); color: var(--bone); font: 16px/1.4 var(--body); }
 body:not([data-menu]) { cursor: none; }
@@ -53,6 +56,13 @@ body[data-menu] #menu { display: flex; }
 [data-table="pool"] .hud { padding: 1em 1.2em; background: rgb(var(--bg) / .74); text-shadow: none; }
 [data-table="pool"] .hud ul:last-child { margin-bottom: 0; }
 [data-table="pool"] .score { margin: 2.5vh 0 1.5vh; } [data-table="pool"] .message { margin-top: 2.5vh; font-size: clamp(18px, 1.5vw, 26px); }
+[data-table="book"] .place { font-style: italic; font-weight: 700; padding: .02em .7em .12em; color: #fff8ea; background: var(--blood); }
+[data-table="book"] :is(.brand, .score, .message, #menuTitle, #menu button, .loadTitle) { font-weight: 700; }
+[data-table="book"] :is(.brand, .message, .loadTitle) { font-style: italic; }
+[data-table="book"] #menu > button { font-size: clamp(16px, min(1.6vw, 3.1vh), 27px); }
+[data-table="book"] .hud { padding: 1em 1.2em; background: rgb(var(--bg) / .78); border: 1px solid rgb(240 180 69 / .6); outline: 1px solid rgb(240 180 69 / .35); outline-offset: -6px; text-shadow: none; }
+[data-table="book"] .hud ul:last-child { margin-bottom: 0; }
+[data-table="book"] .score { margin: 2.5vh 0 1.5vh; } [data-table="book"] .message { margin-top: 2.5vh; font-size: clamp(18px, 1.5vw, 27px); }
 
 /* Choose a table */
 #cards, #back { display: none; }
@@ -60,7 +70,7 @@ body[data-menu] #menu { display: flex; }
 [data-menu="tables"] #back { display: block; }
 [data-menu="tables"] #title { width: min(50%, 30vh); }
 [data-menu="tables"] .place { display: none; }
-[data-menu="tables"] #cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; margin-bottom: 1.6vh; }
+[data-menu="tables"] #cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: 100%; margin-bottom: 1.6vh; }
 #menu #cards button { display: grid; width: 100%; margin: 0; padding: 0 0 .7em; border: 0; border-bottom: 8px solid var(--edge); }
 #cards img { width: 100%; height: 34vh; object-fit: cover; background: rgb(var(--bg)); }
 #cards strong { padding: .35em .5em 0; font-weight: inherit; line-height: 1.1; }
@@ -113,4 +123,11 @@ body[data-touch]:not([data-menu]):not([data-loading]) .hud.left { display: grid;
   [data-touch] #menuTitle { font-size: 20px; } [data-touch] #menuNote { margin-bottom: 6px; }
   [data-touch] .touchHint { margin-top: 4px; max-width: none; font-size: 13px; }
   [data-menu="tables"] #title { display: none; } #cards img { height: 38vh; }
+}
+
+/* Upright phones: tables as rows instead of narrow columns */
+@media (max-aspect-ratio: 1/1) {
+  [data-menu="tables"] #cards { grid-template-columns: 1fr; gap: 10px; }
+  #menu #cards button { grid-template-columns: 38% 1fr; align-content: center; column-gap: .4em; padding: 0; }
+  #cards img { grid-row: 1 / 5; height: 17vh; } #cards strong { grid-row: 1; padding-top: .5em; } #cards em { padding-bottom: .6em; }
 }

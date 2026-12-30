@@ -10,6 +10,11 @@ import { PoolScene } from './pool/scene.js';
 import { PoolGame } from './pool/rules.js';
 import { poolVoice } from './pool/voice.js';
 import { titleArt as poolTitle } from './pool/art.js';
+import { buildTable as bookTable } from './book/layout.js';
+import { BookScene } from './book/scene.js';
+import { BookGame } from './book/rules.js';
+import { bookVoice } from './book/voice.js';
+import { titleArt as bookTitle } from './book/art.js';
 
 export const TABLES = [
   {
@@ -18,6 +23,13 @@ export const TABLES = [
     loading: ['Filling the pool', 'Putting out the parasols'],
     shots: [['blood', 'The right key also works the upper flipper'], ['teal', 'Diving board drops the ball into the pool'],
       ['hazard', 'Knock down C-A-R to open the garage'], ['olive', 'In the pool, shoot the ladder (top left) for multiball']],
+  },
+  {
+    id: 'book', name: 'Once Upon a Tilt', about: 'A pop-up story that turns its own pages', note: 'Three balls. One dragon.',
+    bestKey: 'edpin-best-book', build: bookTable, Scene: BookScene, Rules: BookGame, voice: bookVoice, title: bookTitle, prepare: () => [],
+    loading: ['Painting the pages', 'Folding the paper'],
+    shots: [['hazard', 'Chapter one: wake the four lanterns'], ['blood', 'Chapter two: knock down the castle gate'],
+      ['olive', 'Chapter three: hit the dragon or its wings'], ['teal', 'Page finished? Shoot the bookmark, top centre']],
   },
   {
     id: 'rust', name: 'Rust District', about: 'Scrap metal, toxic rain, no refunds', note: 'Three balls. No refunds.',

@@ -15,6 +15,11 @@ import { BookScene } from './book/scene.js';
 import { BookGame } from './book/rules.js';
 import { bookVoice } from './book/voice.js';
 import { titleArt as bookTitle } from './book/art.js';
+import { buildTable as cityTable } from './city/layout.js';
+import { CityScene } from './city/scene.js';
+import { CityGame } from './city/rules.js';
+import { cityVoice } from './city/voice.js';
+import { titleArt as cityTitle } from './city/art.js';
 
 import { buildMini as rustMini, VaultGame } from './rust/mini.js';
 import { VaultScene } from './rust/minilook.js';
@@ -22,6 +27,8 @@ import { buildMini as poolMini, ArcadeGame } from './pool/mini.js';
 import { ArcadeScene } from './pool/minilook.js';
 import { buildMini as bookMini, HollowGame } from './book/mini.js';
 import { HollowScene } from './book/minilook.js';
+import { buildMini as cityMini, WindowGame } from './city/mini.js';
+import { WindowScene } from './city/minilook.js';
 
 export const TABLES = [
   {
@@ -37,6 +44,13 @@ export const TABLES = [
     loading: ['Painting the pages', 'Folding the paper'],
     shots: [['hazard', 'Every chapter can be finished in two ways'], ['blood', 'Your choices decide how the story ends'],
       ['teal', 'Page finished? Shoot the bookmark, top centre']],
+  },
+  {
+    id: 'city', name: 'Halo City', about: 'A spotless city that you build yourself', note: 'Three balls. Good luck, mayor.',
+    bestKey: 'edpin-best-city', build: cityTable, Scene: CityScene, Rules: CityGame, voice: cityVoice, mini: { build: cityMini, Scene: WindowScene, Rules: WindowGame }, title: cityTitle, prepare: () => [],
+    loading: ['Drawing the plans', 'Raising the towers'],
+    shots: [['teal', 'The Halo turns and carries the ball along'], ['hazard', 'Shoot the elevator, then press a flipper to pick a floor'],
+      ['blood', 'Every shot builds its own district'], ['olive', 'When a district calls, one shot builds a floor']],
   },
   {
     id: 'rust', name: 'Rust District', about: 'Scrap metal, toxic rain, no refunds', note: 'Three balls. No refunds.',

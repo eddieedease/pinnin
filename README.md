@@ -1,10 +1,11 @@
 # PinniN
 
-Pinball for the browser, built with three.js. Three tables, picked on the start screen, each with its own look, sounds, rules and best score:
+Pinball for the browser, built with three.js. Four tables, picked on the start screen, each with its own look, sounds, rules and best score:
 
 - **Rust District**: grungy cyberpunk. Two ramps up to a glass platform with its own flippers.
 - **Long Weekend**: a sunny poolside. A diving board drops the ball into a pool with its own flippers, and an upper flipper aims at the garage.
 - **Once Upon a Tilt**: a paper pop-up book. Finish a chapter, shoot the bookmark, and the page turns to a new layout: lantern forest, castle, dragon.
+- **Halo City**: a clean city of the future. The plaza in the middle turns and carries the ball, an elevator lets you pick your floor with a flipper, and a glass train takes the ball around the skyline.
 
 ## Missions
 
@@ -13,6 +14,7 @@ Each table has its own kind of mission. A panel on the left shows progress; phon
 - **Rust District**: jobs. Break the ICE, park the ball in the lift, pick a job with the flippers and beat the clock. The loot only counts once it is banked at the lift. Four jobs lead to The Heist.
 - **Long Weekend**: a holiday to-do list, any order, no clock. Four ticks earn an extra ball, all eight start Golden Hour.
 - **Once Upon a Tilt**: a branching story. Every chapter can be finished in a gentle or a bold way, which leads to one of four endings.
+- **Halo City**: build the city. Every shot belongs to a district, whose tower rises beside the table. A district that calls builds after one shot. All fifteen floors start the Festival of Lights.
 
 ## Bonus tables
 
@@ -21,6 +23,7 @@ The big moment of each table opens a small extra table: 45 seconds, and lost bal
 - **The Vault**, after The Heist: shoot through the gap in a turning ring to open five bolts.
 - **Night Arcade**, at Golden Hour: knock over three rounds of ducks, each faster than the last.
 - **The Owl's Hollow**, after an ending: catch fireflies in low gravity.
+- **Lights On**, at the Festival of Lights: light the windows of a tower while people go to bed.
 
 ## Run
 

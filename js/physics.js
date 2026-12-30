@@ -16,6 +16,8 @@ export class Physics {
     this.floor = [0, table.second?.z ?? 0];
     this.page = 0;          // parts with a page number only exist while that page is open
     this.movers = (table.movers || []).map((m) => ({ ...m, x: m.x0, down: false }));
+    // Turntables: round pieces of floor that turn and carry the ball along. Movers can ride on them.
+    this.discs = (table.discs || []).map((d) => ({ ...d, angle: 0 }));
     this.slope = table.slope ?? G;
     this.emit = onEvent;
     this.random = random;
@@ -108,8 +110,12 @@ export class Physics {
     }
   }
 
-  stepMovers() {
-    for (const m of this.movers) if (this.open(m)) m.x = m.x0 + m.swing * Math.sin(this.time * m.speed);
+  stepMovers(dt) {
+    for (const d of this.discs) d.angle += d.speed * dt;
+    for (const m of this.movers) if (m.disc !== undefined) {
+      const d = this.discs[m.disc], a = d.angle + m.phase;
+      m.x = d.x + Math.cos(a) * m.radius; m.y = d.y + Math.sin(a) * m.radius;
+    } else if (this.open(m)) m.x = m.x0 + m.swing * Math.sin(this.time * m.speed);
   }
 
   // `angle` is the middle of the gap.
@@ -136,7 +142,7 @@ export class Physics {
     const dt = DT;
     this.time += dt;
     for (const f of this.flippers) this.stepFlipper(f, dt);
-    this.stepMovers();
+    this.stepMovers(dt);
     if (this.rings.length) this.turnRings(dt);
     if (this.fireV) this.pull = Math.max(0, this.pull - (this.fireV * dt) / this.table.plunger.travel);
     for (const b of this.balls) {
@@ -169,7 +175,8 @@ export class Physics {
     b.y += (this.table.scoop.y - b.y) * 10 * dt;
     if (b.held <= 0) {
       b.held = 0;
-      this.attach(b, this.table.rails.lift, 0, 5);
+      const r = this.table.rails[b.exit || 'lift'];
+      this.attach(b, r, b.exit ? r.nearest([b.x, b.y, b.z]) : 0, 5);
       this.emit('lift', null, b);
     }
   }
@@ -210,6 +217,12 @@ export class Physics {
     b.vy -= this.slope * dt;
     const drag = 1 - (b.layer ? T.second.drag : 0.09) * dt;
     b.vx *= drag; b.vy *= drag;
+    for (const d of this.discs) {
+      const dx = b.x - d.x, dy = b.y - d.y;
+      if (b.layer || Math.hypot(dx, dy) > d.r) continue;
+      const k = Math.min(1, d.grip * dt);
+      b.vx += (-dy * d.speed - b.vx) * k; b.vy += (dx * d.speed - b.vy) * k;
+    }
     const sp = Math.hypot(b.vx, b.vy);
     if (sp > MAX_V) { b.vx *= MAX_V / sp; b.vy *= MAX_V / sp; }
     b.x += b.vx * dt; b.y += b.vy * dt;

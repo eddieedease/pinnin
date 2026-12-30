@@ -16,6 +16,7 @@ export class Physics {
     this.floor = [0, table.second?.z ?? 0];
     this.page = 0;          // parts with a page number only exist while that page is open
     this.movers = (table.movers || []).map((m) => ({ ...m, x: m.x0, down: false }));
+    this.slope = table.slope ?? G;
     this.emit = onEvent;
     this.random = random;
     this.balls = [];
@@ -40,8 +41,15 @@ export class Physics {
         seg(g.layer, a, b, { gate: [nx / l, ny / l] });
       }
     }
+    // Turning rings: walls in a circle with a gap in them.
+    this.rings = (table.rings || []).map((r) => {
+      const from = this.segs[0].length, n = 30;
+      for (let i = 0; i < n; i++) seg(0, [r.x, r.y], [r.x, r.y + 1], { r: 0.14, e: 0.5 });
+      return { ...r, segs: this.segs[0].slice(from) };
+    });
+    this.turnRings(0);
     for (const p of table.posts) this.circles[p.layer].push({ x: p.x, y: p.y, r: p.r, e: 0.4, page: p.page });
-    for (const b of table.bumpers) this.circles[b.layer].push({ x: b.x, y: b.y, r: b.r, e: 0.5, bumper: b.id, page: b.page });
+    for (const b of table.bumpers) this.circles[b.layer].push({ x: b.x, y: b.y, r: b.r, e: 0.5, bumper: b.id, kick: b.kick, page: b.page });
     this.ramps = Object.values(table.rails).filter((r) => r.entry === 'ramp').map((r) => {
       const t = r.tangent(0), l = Math.hypot(t[0], t[1]);
       return { rail: r, x: r.pts[0][0], y: r.pts[0][1], dx: t[0] / l, dy: t[1] / l };
@@ -104,6 +112,18 @@ export class Physics {
     for (const m of this.movers) if (this.open(m)) m.x = m.x0 + m.swing * Math.sin(this.time * m.speed);
   }
 
+  // `angle` is the middle of the gap.
+  turnRings(dt) {
+    for (const r of this.rings) {
+      r.angle += r.speed * dt;
+      const from = r.angle + r.gap / 2, step = (Math.PI * 2 - r.gap) / r.segs.length;
+      r.segs.forEach((s, i) => {
+        const a = from + i * step, b = a + step;
+        s.ax = r.x + Math.cos(a) * r.r; s.ay = r.y + Math.sin(a) * r.r; s.bx = r.x + Math.cos(b) * r.r; s.by = r.y + Math.sin(b) * r.r;
+      });
+    }
+  }
+
   attach(b, rail, s, v) {
     const p = rail.at(s);
     // Keep the current position as an offset that fades out, so joins look smooth.
@@ -117,6 +137,7 @@ export class Physics {
     this.time += dt;
     for (const f of this.flippers) this.stepFlipper(f, dt);
     this.stepMovers();
+    if (this.rings.length) this.turnRings(dt);
     if (this.fireV) this.pull = Math.max(0, this.pull - (this.fireV * dt) / this.table.plunger.travel);
     for (const b of this.balls) {
       if (b.held > 0) this.stepHeld(b, dt);
@@ -186,7 +207,7 @@ export class Physics {
 
   stepField(b, dt) {
     const T = this.table;
-    b.vy -= G * dt;
+    b.vy -= this.slope * dt;
     const drag = 1 - (b.layer ? T.second.drag : 0.09) * dt;
     b.vx *= drag; b.vy *= drag;
     const sp = Math.hypot(b.vx, b.vy);
@@ -291,7 +312,7 @@ export class Physics {
     const hit = this.bounce(b, nx, ny, c.e);
     if (c.mover) { if (hit > 8) { b.vx += nx * 14; b.vy += ny * 14; this.emit('mover', c.id, b); } return; }
     if (c.bumper && hit > 3) {
-      const kick = b.layer ? this.table.second.kick : 52;
+      const kick = c.kick ?? (b.layer ? this.table.second.kick : 52);
       b.vx += nx * kick; b.vy += ny * kick;
       this.emit('bumper', c.bumper, b);
     }

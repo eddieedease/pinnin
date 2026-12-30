@@ -72,7 +72,7 @@ export class RustGame extends Game {
     const j = this.job; this.count = Math.min(j.need, this.count + n); this.add(500); this.sound.play('step');
     if (this.count < j.need) return;
     this.loot += j.pay + Math.round(this.left) * 200; this.job = null; this.done[j.id] = true;
-    if (j === HEIST) { this.loot *= 2; this.done = {}; }
+    if (j === HEIST) { this.loot *= 2; this.done = {}; this.openMini(); }
     for (const d of this.p.table.drops) this.p.dropDown[d.id] = true;   // the way to the lift is open
     this.save = Math.max(this.save, 10);   // a fair chance to get away with it
     this.sound.play('alarm'); this.say(`Got it: ${money(this.loot)}. Bank it at the lift, or push your luck`);

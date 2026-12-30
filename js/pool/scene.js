@@ -163,7 +163,7 @@ export class PoolScene extends Scene {
     const split = r.rampPoints ? Math.round(r.nearest(r.points[r.rampPoints - 1]) / r.ds) : 0;
     if (split) {
       const pts = pick(0, split), w = r.width, road = r.id === 'coast';
-      this.add(sweep(pts, [[-w, 0], [w, 0]], { closed: false }), this.mat(0xffffff, { map: road ? roadArt() : boardArt(), roughness: 0.6, ...(road ? {} : { transparent: true, opacity: 0.62, depthWrite: false }) }), { cast: road, receive: true }).renderOrder = 5;
+      this.add(sweep(pts, [[-w, 0], [w, 0]], { closed: false }), this.mat(0xffffff, { map: road ? roadArt() : boardArt(), roughness: 0.6, ...(road ? {} : { transparent: true, opacity: 0.8, depthWrite: false }) }), { cast: road, receive: true }).renderOrder = 5;
       const side = (u) => sweep(pts, [[u - 0.05, -0.18], [u - 0.05, -0.18], [u + 0.05, -0.18], [u + 0.05, -0.18], [u + 0.05, 0.42], [u + 0.05, 0.42], [u - 0.05, 0.42], [u - 0.05, 0.42]], { caps: true });
       this.add(mergeGeometries([side(-w), side(w)]), this.paint[road ? 'white' : 'aqua'], { cast: true, receive: true });
       const bars = [sweep(pts, circle(0.075, 8, -w, 0.95)), sweep(pts, circle(0.075, 8, w, 0.95))];
@@ -174,14 +174,22 @@ export class PoolScene extends Scene {
       this.add(mergeGeometries(bars), this.steel, { cast: true });
     }
     if (split >= r.n || r.id === 'dive') return;
-    const from = split || (r.id === 'lift' ? r.pts.findIndex((p, i) => i > 20 && p[2] > 0.1) : 0), pts = pick(from, r.n), parts = [];
+    // The garage rail stops at the edge of the diving board: the ball drops the last bit by itself.
+    const from = split || (r.id === 'lift' ? r.pts.findIndex((p, i) => i > 20 && p[2] > 0.1) : 0);
+    const to = r.id === 'lift' ? r.pts.findIndex((p, i) => i > from && p[0] < -1.35) : r.n, pts = pick(from, to), parts = [];
     for (const [u, v] of [[-0.38, 0.03], [0.38, 0.03], [-0.68, 0.62], [0.68, 0.62]]) parts.push(sweep(pts, circle(0.065, 8, u, v)));
-    for (let s = from * r.ds + 0.4; s < r.length; s += 2.6) {
-      const q = V(...r.at(s)), t = V(...r.tangent(s)), flat = Math.abs(t.y) < 0.95 ? t : new THREE.Vector3(1, 0, 0);
-      const side = new THREE.Vector3().crossVectors(flat, UP).normalize(), up = new THREE.Vector3().crossVectors(side, t).normalize(), hoop = [];
-      for (let k = 0; k <= 10; k++) { const a = Math.PI + 0.2 + ((Math.PI - 0.4) * k) / 10; hoop.push(q.clone().addScaledVector(side, 0.74 * Math.cos(a)).addScaledVector(up, 0.68 + 0.74 * Math.sin(a))); }
-      parts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hoop), 12, 0.05, 6));
-    }
+    // Half rings hold the wires together; where a rail runs straight up they keep facing the way it came.
+    const flat = (s) => { for (let q = s; q >= from * r.ds; q -= r.ds) { const t = V(...r.tangent(q)); if (Math.abs(t.y) < 0.95) return t; } return V(...r.tangent(s + 6)); };
+    const ring = (s, thick) => {
+      const q = V(...r.at(s)), t = V(...r.tangent(s)), hoop = [];
+      const side = new THREE.Vector3().crossVectors(flat(s), UP).normalize(), up = new THREE.Vector3().crossVectors(side, t).normalize();
+      for (let k = 0; k <= 10; k++) { const a = Math.PI + 0.08 + ((Math.PI - 0.16) * k) / 10; hoop.push(q.clone().addScaledVector(side, 0.74 * Math.cos(a)).addScaledVector(up, 0.68 + 0.74 * Math.sin(a))); }
+      parts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hoop), 20, thick, 8));
+      if (thick > 0.06) for (const p of [hoop[0], hoop.at(-1)]) parts.push(new THREE.SphereGeometry(thick * 1.25, 10, 8).translate(p.x, p.y, p.z));
+    };
+    for (let s = from * r.ds + 2.6; s < to * r.ds - 1.2; s += 2.6) ring(s, 0.05);
+    // A thicker ring finishes both ends, so no wire just stops in the air.
+    ring(from * r.ds + 0.02, 0.095); ring(to * r.ds - 0.02, 0.095);
     this.add(mergeGeometries(parts), this.steel, { cast: true });
   }
 

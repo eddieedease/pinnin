@@ -16,13 +16,17 @@ export class Game {
   tick() {}
   flip() {}
   lost() {}
+  // A big mission moment opens the table's bonus game, once the fireworks have had a moment.
+  openMini() { this.bonusIn = 1.6; }
+  // Bonus points count as they are, without the multiplier.
+  award(points, name) { this.score += points; this.save = Math.max(this.save, 8); this.say(`${name}: ${points.toLocaleString('en-US')}`); }
   // What the mission panel shows: { title, lines: [{ text, done, hot }], time: 0..1, note, short }, or null.
   mission() { return null; }
   welcome = '';
 
   reset() {
     this.score = 0; this.ball = 1; this.mult = 1; this.save = 0; this.autoPlunge = 0; this.pending = 0;
-    this.multiball = false; this.extra = 0; this.clock = 0;
+    this.multiball = false; this.extra = 0; this.clock = 0; this.bonusIn = 0; this.bonusReady = false;
     this.fresh();
     this.view.clearPopups();
     this.p.balls.length = 0; this.p.resetDrops(); this.p.setFlippers('left', false); this.p.setFlippers('right', false);
@@ -84,6 +88,7 @@ export class Game {
 
   update(dt) {
     if (this.state !== 'playing') return;
+    if (this.bonusIn > 0 && (this.bonusIn -= dt) <= 0) this.bonusReady = true;
     // The save timer only runs once the ball has left the shooter lane.
     if (!this.p.ballInLane()) this.save = Math.max(0, this.save - dt);
     this.view.setLamp('save', this.save > 0, this.save < 4);

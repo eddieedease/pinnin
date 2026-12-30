@@ -117,6 +117,7 @@ export class Scene {
     this.scenery = [];   // everything around the table
     this.bumperRings = {}; this.dropMeshes = []; this.spin = 0;
     this.level = LEVELS.length - 1;
+    this.tall = 11;      // height of the scenery at the back, for the full table view
   }
 
   // Only one table is on screen at a time; the others give their big buffers back.
@@ -386,10 +387,10 @@ export class Scene {
     const cam = this.camera;
     cam.fov = 30; cam.updateProjectionMatrix();
     const { left, right, top: far } = this.table.bounds;
-    const corners = [[left - 1, -1, 2], [right + 1, -1, 2], [left - 1, far, 5.5], [right + 1, far, 5.5], [0, far + 2.5, 11]].map((p) => V(...p));
+    const corners = [[left - 1, -1, 2], [right + 1, -1, 2], [left - 1, far, this.tall / 2], [right + 1, far, this.tall / 2], [0, far + 2.5, this.tall]].map((p) => V(...p));
     const pitch = this.cameraMode === 2 ? 1.55 : 0.92;
     const dir = new THREE.Vector3(0, Math.sin(pitch), Math.cos(pitch));
-    const aim = V(0.8, 22, 1);
+    const aim = V((left + right) / 2, far / 2, 1);
     let lo = 20, hi = 300;
     for (let k = 0; k < 12; k++) {
       // Recentre vertically at each distance, then test the fit.

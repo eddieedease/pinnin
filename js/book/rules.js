@@ -65,7 +65,7 @@ export class BookGame extends Game {
     const n = this.path.filter(Boolean).length, e = this.ending = ENDINGS[n], fresh = !this.seen.has(n);
     this.seen.add(n); this.found.add(n); this.reads++;
     try { localStorage.setItem(SAVED, JSON.stringify([...this.found])); } catch { /* private mode */ }
-    this.path = []; this.open(FOREST); this.add(fresh ? 40000 : 20000); this.view.celebrate(0, 34, 5); this.sound.play('ending');
+    this.path = []; this.open(FOREST); this.add(fresh ? 40000 : 20000); this.view.celebrate(0, 34, 5); this.sound.play('ending'); this.openMini();
     const multi = this.startMultiball(this.reads > 1 ? 2 : 1);
     this.say(`The end: ${e.name}${multi ? '. Multiball' : ''}`);
   }

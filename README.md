@@ -14,6 +14,14 @@ Each table has its own kind of mission. A panel on the left shows progress; phon
 - **Long Weekend**: a holiday to-do list, any order, no clock. Four ticks earn an extra ball, all eight start Golden Hour.
 - **Once Upon a Tilt**: a branching story. Every chapter can be finished in a gentle or a bold way, which leads to one of four endings.
 
+## Bonus tables
+
+The big moment of each table opens a small extra table: 45 seconds, and lost balls come back. The points are added to the score.
+
+- **The Vault**, after The Heist: shoot through the gap in a turning ring to open five bolts.
+- **Night Arcade**, at Golden Hour: knock over three rounds of ducks, each faster than the last.
+- **The Owl's Hollow**, after an ending: catch fireflies in low gravity.
+
 ## Run
 
 Serve the folder with any web server and open it. For development:
@@ -47,7 +55,9 @@ While loading, the game times a few full-screen frames and picks one of five qua
   - `layout.js`: walls, ramps, rails and targets
   - `scene.js`, `art.js`: how it looks
   - `rules.js`, `voice.js`: scoring and sounds
+  - `mini.js`, `minilook.js`: the bonus table, its layout and rules, and how it looks
   - `book/paper.js`: cut-out and folding helpers for the pop-ups
+- `js/mini/`: what the bonus tables share
 - `js/physics.js`, `js/rail.js`, `js/kit.js`: ball, flipper and rail physics, no rendering
 - `js/scene.js`: shared three.js engine (camera, lamps, popups, quality levels)
 - `js/game.js`, `js/sound.js`, `js/main.js`, `js/touch.js`: shared rules, sound engine, menu, keyboard and touch controls

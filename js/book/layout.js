@@ -101,6 +101,8 @@ export function buildTable() {
     if (r.entry !== 'ramp') continue;
     const { left, right } = mouth(r);
     wall(left, { page: r.page, color: r.color, h: 0.8 }); wall(right, { page: r.page, color: r.color, h: 0.8 });
+    // Closed at the back, where the ramp is high enough to roll under. Balls from behind slide off to the side.
+    wall([left.at(-1), right.at(-1)], { page: r.page, color: r.color, h: 0.8 });
   }
 
   return {

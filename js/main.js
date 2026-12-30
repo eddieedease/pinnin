@@ -50,7 +50,7 @@ async function showTable(def, report) {
   $('place').textContent = def.name; $('title').replaceChildren(s.title);
   $('shots').replaceChildren(...def.shots.map(([color, text]) => Object.assign(document.createElement('li'), { className: color, textContent: text })));
   // Handy from the console while tuning a layout.
-  window.pinnin = { table: s.layout, physics, view, game, sound, watch, built };
+  window.pinnin = { table: s.layout, physics, view, game, sound, watch, built, openMini, get mini() { return mini; } };
 }
 
 async function chooseTable(def) {
@@ -60,6 +60,50 @@ async function chooseTable(def) {
   document.body.dataset.table = def.id; begin(def.loading[0]); await breathe();
   try { await showTable(def, progress); progress(1); await breathe(); openMenu('start'); done(); $('play').focus({ preventScroll: true }); } catch (e) { fail(e); }
 }
+
+// ---- Bonus mini tables --------------------------------------------------------
+// While one is open, `physics` and `view` point at it and the main table stands still behind the curtain.
+let mini = null, resume = 0;
+function openMini() {
+  const s = built.get(table);
+  if (!s.mini) {
+    const p = new Physics(table.mini.build(), (kind, id, ball) => {
+      if (mini?.phase !== 'play') return;
+      if (!['mover', 'drain', 'firefly'].includes(kind)) sound.play(kind, typeof id === 'number' ? id : 1, id);
+      s.mini.rules.event(kind, id, ball);
+    });
+    const v = new table.mini.Scene(s.view, p);
+    s.mini = { physics: p, view: v, rules: new table.mini.Rules(p, v, sound) };
+  }
+  release();
+  mini = { ...s.mini, phase: 'intro', t: 4 };
+  swapView(mini.view); physics = mini.physics; mini.rules.start(); sound.play('start');
+  curtain('Bonus table', mini.rules.name, `${mini.rules.how}. ${mini.rules.time} seconds, and lost balls come back.`);
+}
+function swapView(next) {
+  const { level, cameraMode } = view;
+  view.leave(); view = next; view.cameraMode = cameraMode; view.menuOpen = false; view.shift = 0;
+  view.enter(); view.setLevel(level); watch.reset();
+}
+function curtain(small, title, text) { $('bonus').hidden = !title; if (title) { $('bonusSmall').textContent = small; $('bonusTitle').textContent = title; $('bonusText').textContent = text; } }
+function closeMini() {
+  const { rules } = mini, s = built.get(table);
+  mini = null; curtain(); release();
+  swapView(s.view); physics = s.physics;
+  release(); game.award(rules.points, rules.name); resume = 1.4;
+}
+function stepMini(dt) {
+  mini.t -= dt;
+  if (mini.phase === 'intro') { if (mini.t <= 0) { mini.phase = 'play'; curtain(); } return; }
+  if (mini.phase === 'outro') { if (mini.t <= 0) closeMini(); return; }
+  for (acc += dt * speed; acc >= DT; acc -= DT) physics.step();
+  mini.rules.update(dt);
+  if (!mini.rules.over) return;
+  mini.phase = 'outro'; mini.t = 3.2; release(); if (!mini.rules.won) sound.play('over');
+  curtain(mini.rules.won ? 'Perfect' : 'Time is up', `+${mini.rules.points.toLocaleString('en-US')}`, 'Back to the table. Get ready!');
+}
+// A flipper also skips the title card.
+function flipped(side) { if (!mini) game.flip(side); else if (mini.phase === 'intro' && mini.t < 3.2) mini.t = 0; }
 
 // Graphics quality: automatic unless the player picked a level in the menu.
 let quality = LEVELS.findIndex((l) => l.name === store.get('edpin-quality'));   // -1 = automatic
@@ -175,7 +219,7 @@ $('back').onclick = () => openMenu('start');
 $('full').onclick = fullscreen;
 $('sound').onclick = toggleSound;
 $('graphics').onclick = cycleQuality;
-$('quit').onclick = () => { game.quit(); openMenu('start'); };
+$('quit').onclick = () => { if (mini) closeMini(); resume = 0; game.quit(); openMenu('start'); };
 document.addEventListener('fullscreenchange', labels);
 document.addEventListener('webkitfullscreenchange', labels);
 $('full').hidden = !goFull && installed; $('touchFull').hidden = !goFull;
@@ -192,8 +236,8 @@ function nudge(dx, dy) {
   if (nudgeWait > 0) return;
   nudgeWait = 0.35; physics.nudge(dx, dy); view.shake = 0.6; sound.play('nudge');
 }
-function camera() { game.say(view.cycleCamera()); store.set('edpin-camera', view.cameraMode); }
-function flip(side, on) { physics.setFlippers(side, on); if (on) game.flip(side); sound.play(on ? 'flipUp' : 'flipDown'); }
+function camera() { (mini?.rules ?? game).say(view.cycleCamera()); store.set('edpin-camera', view.cameraMode); }
+function flip(side, on) { physics.setFlippers(side, on); if (on) flipped(side); sound.play(on ? 'flipUp' : 'flipDown'); }
 function pull(power) {
   physics.pull = power; physics.fireV = 0;
   const n = Math.floor(power * 12); if (n > notch) sound.play('ratchet'); notch = n;
@@ -232,7 +276,7 @@ addEventListener('keydown', (e) => {
   if (e.key === '+' || e.key === '=') return changeSpeed(0.05);
   if (FLIP[c]) {
     if (![...held].some((k) => FLIP[k] === FLIP[c])) sound.play('flipUp');
-    held.add(c); physics.setFlippers(FLIP[c], true); game.flip(FLIP[c]);
+    held.add(c); physics.setFlippers(FLIP[c], true); flipped(FLIP[c]);
   }
   if (c === 'Space' || c === 'ArrowDown') { charging = true; charge = physics.pull = 0; physics.fireV = 0; notch = 0; }
   if (c === 'KeyQ') nudge(-9, 4);
@@ -256,8 +300,8 @@ function show(id, text) { if (shown[id] !== text) { shown[id] = text; $(id).text
 // Mission panel. Small screens have no room for it: there the message line shows a short version.
 const small = matchMedia('(max-width: 900px), (max-aspect-ratio: 1/1)');
 function showMission() {
-  const m = game.state === 'playing' ? game.mission() : null, tight = small.matches || 'touch' in document.body.dataset;
-  show('message', game.message || (tight && m?.short) || '');
+  const play = mini?.rules ?? game, m = game.state === 'playing' ? play.mission() : null, tight = small.matches || 'touch' in document.body.dataset;
+  show('message', play.message || (tight && m?.short) || '');
   $('mission').hidden = !m || tight;
   if (!m || tight) return;
   show('missionTitle', m.title); show('missionNote', m.note || '');
@@ -283,13 +327,18 @@ function frame(now) {
       if (Math.floor(charge * 12) > notch) { notch++; sound.play('ratchet'); }
     }
     nudgeWait -= dt;
-    for (acc += dt * speed; acc >= DT; acc -= DT) physics.step();
-    game.update(dt);
-    if (game.state === 'over') openMenu('over');
+    if (mini) stepMini(dt);
+    else if (resume > 0) resume -= dt;   // a moment to find the ball again
+    else {
+      for (acc += dt * speed; acc >= DT; acc -= DT) physics.step();
+      game.update(dt);
+      if (game.state === 'over') openMenu('over');
+      else if (game.bonusReady) { game.bonusReady = false; openMini(); }
+    }
   }
   sound.update(physics.balls, !menu);
   view.update(dt, now / 1000);
-  show('score', game.score.toLocaleString('en-US'));
+  show('score', (game.score + (mini?.rules.points || 0)).toLocaleString('en-US'));
   show('ball', `${game.ball} / 3`);
   show('mult', game.mult + 'x');
   show('best', game.best.toLocaleString('en-US'));

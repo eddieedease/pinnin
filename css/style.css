@@ -78,6 +78,15 @@ body[data-menu] #menu { display: flex; }
 [data-table="rust"] #mission h2 { font-weight: 400; font-size: clamp(18px, 1.5vw, 26px); }
 [data-table="pool"] .message, [data-table="book"] .message { min-height: 2.3em; }
 
+/* Title card of a bonus table */
+#bonus { position: fixed; left: 0; right: 0; top: 50%; translate: 0 -50%; z-index: 2; padding: 3.5vh 5vw 4vh; text-align: center; background: rgb(var(--bg) / .93); border-block: 6px solid var(--hazard); pointer-events: none; animation: bonus .35s cubic-bezier(.2, 1.3, .5, 1); }
+#bonus h2 { margin: .05em 0 .15em; font: 400 clamp(44px, 8vw, 128px)/1 var(--display); color: var(--hazard); }
+:is([data-table="pool"], [data-table="book"]) #bonus h2 { font-weight: 700; font-style: italic; }
+#bonus p { font-size: clamp(17px, 1.7vw, 28px); } #bonusSmall { font-family: var(--display); }
+body[data-menu] #bonus { display: none; }
+@keyframes bonus { from { transform: scaleY(0); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #bonus { animation: none; } }
+
 /* Choose a table */
 #cards, #back { display: none; }
 [data-menu="tables"] :is(#play, #choose, #full, #sound, #graphics, #quit) { display: none; }

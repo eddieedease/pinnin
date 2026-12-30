@@ -31,7 +31,7 @@ export class PoolGame extends Game {
     if (this.golden || t.n >= t.need || ++t.n < t.need) return;
     const n = this.ticked; this.add(2500 * n); this.sound.play('tick');
     if (n === LIST.length) {
-      this.golden = this.view.golden = true; this.startMultiball(1); this.sound.play('golden');
+      this.golden = this.view.golden = true; this.startMultiball(1); this.sound.play('golden'); this.openMini();
       this.say('Golden Hour! Everything pays triple');
     } else if (n === 4) { this.extra++; this.say('Halfway through the list: extra ball'); } else this.say(`Ticked off: ${t.text.split(':')[0].toLowerCase()}`);
   }

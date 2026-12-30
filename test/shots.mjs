@@ -15,7 +15,7 @@ if (!part) {
   jobs.push(['pool', 'upper'], ['book', 'plunger']);
   for (const page of [0, 1, 2]) jobs.push(['book', 'left', page], ['book', 'right', page], ['book', 'soak', page]);
   for (const id of ['rust', 'pool', 'book']) for (const s of [1, 2, 3]) jobs.push([id, 'story', s]);
-  for (const id of ['rust', 'pool', 'book']) jobs.push([id, 'rules']);
+  for (const id of ['rust', 'pool', 'book']) jobs.push([id, 'rules'], [id, 'solid'], [id, 'bonus']);
   const codes = await Promise.all(jobs.map((job) => new Promise((done) => {
     let out = '';
     const c = spawn(process.execPath, [fileURLToPath(import.meta.url), ...job.map(String)]);
@@ -245,6 +245,58 @@ if (part === 'story') {
   if (rust) check(Object.keys(done).filter((k) => k.startsWith('start')).length >= 2, 'the job board gets used');
   if (tableId === 'pool') check(Object.keys(done).length >= 6, 'the to-do list can be ticked off');
   check(stuck < 4, `ball rarely sticks (${stuck})`);
+}
+if (part === 'bonus') {
+  // 8. The bonus table: a simple robot must score, and the ball must stay in the room and never stick.
+  const m = await import(`../js/${tableId}/mini.js`), Rules = m.VaultGame || m.ArcadeGame || m.HollowGame;
+  const view = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => {}) }), counts = [], points = [], ends = [];
+  let stuck = 0, bad = 0, served = 0;
+  for (let i = 0; i < 24; i++) {
+    let g = null;
+    const p = new Physics(m.buildMini(), (k, id, b) => { if (k === 'unstick') stuck++; g?.event(k, id, b); }, rnd);
+    const add = p.addBall.bind(p); p.addBall = (...a) => { served++; return add(...a); };
+    g = new Rules(p, view, { play() {} }, rnd); g.start();
+    const hold = { left: 0, right: 0 };
+    for (let t = 0; !g.over && t < 60; t += DT) {
+      for (const side of ['left', 'right']) {
+        if (hold[side] > 0) { if ((hold[side] -= DT) <= 0) p.setFlippers(side, false); continue; }
+        for (const f of p.flippers) if (f.side === side) for (const b of p.balls) {
+          const dx = (b.x - f.x) * (side === 'left' ? 1 : -1);
+          if (dx > f.len * 0.35 && dx < f.len * 1.05 && b.y - f.y < 0.7 && b.y - f.y > -2 && rnd() < 0.03) { p.setFlippers(side, true); hold[side] = 0.15; }
+        }
+      }
+      p.step(); if (t / DT % 1 < 2) g.update(DT / 0.7);   // the game runs at 70% speed, the clock does not
+      if (p.balls.some((b) => Math.abs(b.x) > 8 || b.y > 25.6 || !Number.isFinite(b.x))) bad++;
+    }
+    if (!g.over || /undefined|NaN/.test(JSON.stringify(g.mission()))) bad++;
+    counts.push(g.count); points.push(g.points); ends.push(g.won);
+  }
+  const avg = (l) => l.reduce((a, b) => a + b, 0) / l.length;
+  console.log(`MINI goal counts ${counts.join(' ')}, average points ${avg(points).toFixed(0)}, won ${ends.filter(Boolean).length}/24, balls per game ${(served / 24).toFixed(1)}, freed ${stuck}`);
+  check(bad === 0, 'the ball stays in the room and the clock ends the game');
+  check(counts.filter(Boolean).length >= 18, 'the goal is reachable');
+  check(stuck < 8, `ball rarely sticks (${stuck})`);
+}
+if (part === 'solid') {
+  // 7. Ramps are solid from behind: a ball coming down the table never rolls out through a ramp entrance.
+  const ghosts = {}; let n = 0, stuck = 0;
+  for (const page of book ? [0, 1, 2] : [0]) for (let i = 0; i < 500; i++) {
+    const p = new Physics(buildTable(), (k) => { if (k === 'unstick') stuck++; }, rnd); p.page = page; n++;
+    const b = p.addBall((rnd() - 0.5) * 11, (tableId === 'pool' ? 37.5 : 34) + rnd() * 4); b.vx = (rnd() - 0.5) * 80; b.vy = (rnd() - 0.5) * 60;
+    const inside = new Set();
+    run(p, 3.5, () => {
+      if (!p.balls.length || b.held) return true;
+      for (const m of p.ramps) {
+        if (!p.open(m.rail)) continue;
+        const px = b.x - m.x, py = b.y - m.y, along = px * m.dx + py * m.dy, lat = Math.abs(px * m.dy - py * m.dx);
+        if (b.rail || along > 2.4 || lat > m.rail.width + 0.2) inside.delete(m); else if (along > 1.6) inside.add(m);
+        else if (along < 0.2 && inside.delete(m)) tally(ghosts, m.rail.id);
+      }
+    });
+  }
+  console.log('SOLID', n, 'balls, through ramps', ghosts, 'freed', stuck);
+  check(!Object.keys(ghosts).length, 'no ball falls through a ramp from behind');
+  check(stuck < n / 50, 'no ball gets stuck behind a ramp');
 }
 if (part === 'rules') {
   // 6. Missions step by step, with the shots fed in by hand.

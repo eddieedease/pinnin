@@ -16,24 +16,31 @@ import { BookGame } from './book/rules.js';
 import { bookVoice } from './book/voice.js';
 import { titleArt as bookTitle } from './book/art.js';
 
+import { buildMini as rustMini, VaultGame } from './rust/mini.js';
+import { VaultScene } from './rust/minilook.js';
+import { buildMini as poolMini, ArcadeGame } from './pool/mini.js';
+import { ArcadeScene } from './pool/minilook.js';
+import { buildMini as bookMini, HollowGame } from './book/mini.js';
+import { HollowScene } from './book/minilook.js';
+
 export const TABLES = [
   {
     id: 'pool', name: 'Long Weekend', about: 'Sun, sea and a very deep pool', note: 'Three balls. Bring sunscreen.',
-    bestKey: 'edpin-best-pool', build: poolTable, Scene: PoolScene, Rules: PoolGame, voice: poolVoice, title: poolTitle, prepare: () => [],
+    bestKey: 'edpin-best-pool', build: poolTable, Scene: PoolScene, Rules: PoolGame, voice: poolVoice, mini: { build: poolMini, Scene: ArcadeScene, Rules: ArcadeGame }, title: poolTitle, prepare: () => [],
     loading: ['Filling the pool', 'Putting out the parasols'],
     shots: [['blood', 'The right key also works the upper flipper'], ['teal', 'Diving board drops the ball into the pool'],
       ['hazard', 'Knock down C-A-R to open the garage'], ['olive', 'In the pool, shoot the ladder (top left) for multiball']],
   },
   {
     id: 'book', name: 'Once Upon a Tilt', about: 'A pop-up story that turns its own pages', note: 'Three balls. One dragon.',
-    bestKey: 'edpin-best-book', build: bookTable, Scene: BookScene, Rules: BookGame, voice: bookVoice, title: bookTitle, prepare: () => [],
+    bestKey: 'edpin-best-book', build: bookTable, Scene: BookScene, Rules: BookGame, voice: bookVoice, mini: { build: bookMini, Scene: HollowScene, Rules: HollowGame }, title: bookTitle, prepare: () => [],
     loading: ['Painting the pages', 'Folding the paper'],
     shots: [['hazard', 'Every chapter can be finished in two ways'], ['blood', 'Your choices decide how the story ends'],
       ['teal', 'Page finished? Shoot the bookmark, top centre']],
   },
   {
     id: 'rust', name: 'Rust District', about: 'Scrap metal, toxic rain, no refunds', note: 'Three balls. No refunds.',
-    bestKey: 'edpin-best', build: rustTable, Scene: RustScene, Rules: RustGame, voice: rustVoice, title: (text) => rustTitle(text, RUST), prepare: artSteps,
+    bestKey: 'edpin-best', build: rustTable, Scene: RustScene, Rules: RustGame, voice: rustVoice, mini: { build: rustMini, Scene: VaultScene, Rules: VaultGame }, title: (text) => rustTitle(text, RUST), prepare: artSteps,
     loading: ['Mixing rust', 'Welding the table'],
     shots: [['teal', 'Data Stream ramp returns to the left flipper'], ['blood', 'Skyway ramp climbs to The Grid'],
       ['olive', 'Break the ICE to reach the lift and its job board'], ['hazard', 'Overclock exit on The Grid starts multiball']],

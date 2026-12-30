@@ -8,6 +8,9 @@ import { playfieldArt, poolFloorArt, causticArt, roadArt, boardArt, plateArt, ca
 const GROUND = -36;
 const CAR_AT = [4.15, 29.7];
 
+// Lights by day and during Golden Hour: sun, sky, bounce, backdrop tint, background.
+const DAY = [0xfff2d8, 0xcfe0ff, 0xf6c9b8, 0xffffff, 0x1b409e].map((c) => new THREE.Color(c)), DUSK = [0xffa050, 0xffa9c0, 0xe08a6a, 0xffa06a, 0x9a3f7a].map((c) => new THREE.Color(c));
+
 export class PoolScene extends Scene {
   constructor(renderer, table, physics) {
     super(renderer, table, physics, {
@@ -257,6 +260,8 @@ export class PoolScene extends Scene {
       if (s.kind === 'lane') flat(new THREE.CircleGeometry(0.62, 32), s.id, 0xffffff, s.x, s.y - 0.1, 0, { map: capArt(s.letter, C.yellow, '#e0486a') });
       else if (s.kind !== 'orbit') flat(new THREE.CircleGeometry(0.42, 24), s.id, s.kind === 'outlane' ? C.pink : C.yellow, s.x, s.y);
     }
+    // The to-do list as a rising sun: one lamp per tick.
+    for (let i = 0; i < 8; i++) { const a = Math.PI * (0.93 - i * 0.123); flat(new THREE.CircleGeometry(0.27, 20), 'todo' + i, C.yellow, Math.cos(a) * 1.75, 6.25 + Math.sin(a) * 1.75); }
     flat(new THREE.CircleGeometry(0.8, 32), 'save', 0xffffff, 0, 3.9, 0, { map: capArt('1UP', C.sky) });
   }
 
@@ -301,7 +306,7 @@ export class PoolScene extends Scene {
 
   buildSurroundings() {
     const ground = this.add(new THREE.PlaneGeometry(240, 160), this.mat(0xffffff, { map: groundArt(), roughness: 0.9, envMapIntensity: 0.3 })); ground.rotation.x = -Math.PI / 2; ground.position.copy(V(0, 30, GROUND));
-    const back = this.add(new THREE.PlaneGeometry(340, 170), new THREE.MeshBasicMaterial({ map: horizonArt() })); back.position.copy(V(0, 108, GROUND + 85 - 17));
+    const back = this.back = this.add(new THREE.PlaneGeometry(340, 170), new THREE.MeshBasicMaterial({ map: horizonArt() })); back.position.copy(V(0, 108, GROUND + 85 - 17));
     const put = (geo, mat, x, y, z, ry = 0) => { const m = this.add(geo, mat); m.position.copy(V(x, y, z)); m.rotation.y = ry; return m; };
     for (const x of [-9.3, 10.9]) for (const y of [1, 43]) put(new THREE.CylinderGeometry(0.9, 0.6, 31, 12), this.steel, x, y, GROUND + 15.5);
     for (const [x, y, h, lean, s] of [[-22, 72, 34, 9, 1.7], [-40, 80, 30, 12, 1.7], [24, 78, 36, -8, 1.8], [62, 70, 28, 7, 1.6], [-70, 74, 33, -7, 1.7]]) this.palmTree(x, y, GROUND, h, lean, s);
@@ -326,6 +331,9 @@ export class PoolScene extends Scene {
   }
 
   animate(dt, time) {
+    // The sun sets over a few seconds when Golden Hour starts.
+    this.dusk = Math.min(1, Math.max(0, (this.dusk || 0) + (this.golden ? dt : -dt) / 4));
+    [this.key.color, this.hemi.color, this.hemi.groundColor, this.back.material.color, this.scene.background].forEach((c, i) => c.copy(DAY[i]).lerp(DUSK[i], this.dusk)); this.sun.color.copy(this.key.color);
     const drift = (m, x, y) => m.material.map.offset.set(x, y);
     drift(this.caustics, time * 0.02 + Math.sin(time * 0.5) * 0.02, time * 0.013); drift(this.glints, -time * 0.012, Math.sin(time * 0.35) * 0.05);
     this.parasols.forEach((p, i) => { p.rotation.y += dt * (i ? -0.35 : 0.25); });

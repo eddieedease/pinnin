@@ -44,6 +44,7 @@ async function showTable(def, report) {
   sound.use(def.voice); view.enter();
   let tries = 0;
   await applyQuality(async () => { report(0.82 + 0.05 * tries++, 'Tuning graphics for this computer'); await breathe(); });
+  view.cameraMode = Number(store.get('edpin-camera')) % 3 || 0;
   view.setupCamera(); view.update(0, 0);
   document.title = `PinniN // ${def.name}`;
   $('place').textContent = def.name; $('title').replaceChildren(s.title);
@@ -180,6 +181,7 @@ document.addEventListener('webkitfullscreenchange', labels);
 $('full').hidden = !goFull && installed; $('touchFull').hidden = !goFull;
 $('touchPause').onclick = () => { if (!menu) openMenu('paused'); };
 $('touchFull').onclick = () => fullscreen();
+$('touchCamera').onclick = () => camera();
 
 // ---- Controls ---------------------------------------------------------------
 function release() {
@@ -190,7 +192,8 @@ function nudge(dx, dy) {
   if (nudgeWait > 0) return;
   nudgeWait = 0.35; physics.nudge(dx, dy); view.shake = 0.6; sound.play('nudge');
 }
-function flip(side, on) { physics.setFlippers(side, on); sound.play(on ? 'flipUp' : 'flipDown'); }
+function camera() { game.say(view.cycleCamera()); store.set('edpin-camera', view.cameraMode); }
+function flip(side, on) { physics.setFlippers(side, on); if (on) game.flip(side); sound.play(on ? 'flipUp' : 'flipDown'); }
 function pull(power) {
   physics.pull = power; physics.fireV = 0;
   const n = Math.floor(power * 12); if (n > notch) sound.play('ratchet'); notch = n;
@@ -223,17 +226,17 @@ addEventListener('keydown', (e) => {
   if (menu) return menuKey(e);
 
   if (c === 'KeyP') return openMenu('paused');
-  if (c === 'KeyC') return game.say(view.cycleCamera());
+  if (c === 'KeyC') return camera();
   if (c === 'KeyH') return void $('help').classList.toggle('hidden');
   if (e.key === '-' || e.key === '_') return changeSpeed(-0.05);
   if (e.key === '+' || e.key === '=') return changeSpeed(0.05);
   if (FLIP[c]) {
     if (![...held].some((k) => FLIP[k] === FLIP[c])) sound.play('flipUp');
-    held.add(c); physics.setFlippers(FLIP[c], true);
+    held.add(c); physics.setFlippers(FLIP[c], true); game.flip(FLIP[c]);
   }
   if (c === 'Space' || c === 'ArrowDown') { charging = true; charge = physics.pull = 0; physics.fireV = 0; notch = 0; }
-  if (c === 'KeyQ') nudge(9, 4);
-  if (c === 'KeyE') nudge(-9, 4);
+  if (c === 'KeyQ') nudge(-9, 4);
+  if (c === 'KeyE') nudge(9, 4);
   if (c === 'KeyW' || c === 'ArrowUp') nudge((Math.random() - 0.5) * 4, 11);
 });
 addEventListener('keyup', (e) => {
@@ -249,6 +252,23 @@ addEventListener('resize', () => { if (menu !== 'loading') { view.resize(); watc
 // Touch the page only when a value changes: every write makes the browser repaint.
 const shown = {};
 function show(id, text) { if (shown[id] !== text) { shown[id] = text; $(id).textContent = text; } }
+
+// Mission panel. Small screens have no room for it: there the message line shows a short version.
+const small = matchMedia('(max-width: 900px), (max-aspect-ratio: 1/1)');
+function showMission() {
+  const m = game.state === 'playing' ? game.mission() : null, tight = small.matches || 'touch' in document.body.dataset;
+  show('message', game.message || (tight && m?.short) || '');
+  $('mission').hidden = !m || tight;
+  if (!m || tight) return;
+  show('missionTitle', m.title); show('missionNote', m.note || '');
+  const lines = JSON.stringify(m.lines);
+  if (shown.lines !== lines) {
+    shown.lines = lines;
+    $('missionList').replaceChildren(...m.lines.map((l) => Object.assign(document.createElement('li'), { textContent: l.text, className: l.done ? 'done' : l.hot ? 'hot' : l.tip ? 'tip' : '' })));
+  }
+  const bar = m.time === undefined ? '' : m.time.toFixed(2);
+  if (shown.bar !== bar) { shown.bar = bar; $('missionBar').hidden = !bar; $('missionBar').firstElementChild.style.transform = `scaleX(${bar || 0})`; }
+}
 
 let last = 0, acc = 0;
 function frame(now) {
@@ -273,7 +293,7 @@ function frame(now) {
   show('ball', `${game.ball} / 3`);
   show('mult', game.mult + 'x');
   show('best', game.best.toLocaleString('en-US'));
-  show('message', game.message || '');
+  showMission();
   if (info) showInfo();
 }
 

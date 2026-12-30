@@ -7,7 +7,7 @@ export const BOOK = { w: 7.7, y0: 13.9, y1: 33.3 };
 export const FOREST = 0, CASTLE = 1, DRAGON = 2;
 export const COLORS = {
   night: 0x1c2250, indigo: 0x2d3278, violet: 0x584a98, plum: 0x7d4a86, rose: 0xdb6a7e, peach: 0xf7b48c,
-  cream: 0xfff3dc, gold: 0xf0b445, teal: 0x2d8a8c, mint: 0x9ed3b5, forest: 0x2b6650, red: 0xc93a45, sky: 0x8fb6e0,
+  cream: 0xfff3dc, gold: 0xf0b445, teal: 0x2d8a8c, mint: 0x9ed3b5, forest: 0x2b6650, red: 0xc93a45, coral: 0xee7a5f, peacock: 0x1c6476, blossom: 0xf2a3b3, apricot: 0xf3b566, leaf: 0x5fa777, sky: 0x8fb6e0,
 };
 
 export function buildTable() {
@@ -18,7 +18,7 @@ export function buildTable() {
   const flip = (d, id, end) => ({ ...d, id, points: mirror(d.points), end });
   // Satin ribbons down both sides: every ramp in the book ends on one of them.
   const ribbonR = {
-    id: 'ribbonR', name: 'RIBBON', color: 'red',
+    id: 'ribbonR', name: 'RIBBON', color: 'coral',
     points: [[8.2, 32.6, 5.3], [9.0, 31.2, 5.1], [9.2, 28.5, 4.7], [9.2, 23, 3.8], [9.1, 18, 2.8], [8.5, 15.1, 1.8], [7.55, 13.4, 1.0], [7.45, 12.3, 0.6]],
     end: { layer: 0 },
   };
@@ -48,7 +48,7 @@ export function buildTable() {
   const guide = [[-7.95, 29.4], [-8.1, 31], ...arc(-2, 36, 6.1, 180, 138, 10)];
   wall(guide, { color: 'gold' }); wall(mirror(guide), { color: 'gold' });
   const apron = [[-10, 8.4], [-2.4, 2.6], [-2.4, 0]], inlane = [[-8.3, 14], [-8.3, 9.52], [-3.84, 6.94]];
-  for (const pts of [apron, mirror(apron)]) wall(pts, { color: 'red' });
+  for (const pts of [apron, mirror(apron)]) wall(pts, { color: 'coral' });
   for (const pts of [inlane, mirror(inlane)]) wall(pts, { color: 'gold' });
   // Pocket for the bookmark, with a wide funnel. Balls from above roll off its pointed back.
   wall([[-2.9, 30.6], [-1.45, 33.6], [-1.35, 35.2], [0, 36.6], [1.35, 35.2], [1.45, 33.6], [2.9, 30.6]], { color: 'gold' });

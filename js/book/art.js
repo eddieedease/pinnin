@@ -37,18 +37,14 @@ export function grainArt(tint = false) {
 }
 
 // ---- The three spreads ------------------------------------------------------
-const STORY = [
-  ['The Lantern Forest', 'Once upon a tilt, in a forest that had lost its light, a small silver ball set out to look for it.', 'Four lanterns hung asleep between the trees. “Wake them all,” said the owl, “and the page will turn.”'],
-  ['The Shut Castle', 'Beyond the trees stood a castle whose gate had not opened for a hundred years.', '“Knock,” said the drummers. “Knock harder,” said the gate, which was enjoying the company.'],
-  ['The Paper Dragon', 'And there, folded into the very last page, slept the dragon who had swallowed the stars.', '“Aim for the nose,” the story advised, “and mind that it never keeps still.”'],
-];
+const TITLES = ['The Lantern Forest', 'The Shut Castle', 'The Paper Dragon'];
 
-function pine(g, x, y, h, w, color, a, q) {
-  const p = [[x, y - h]];
-  for (let i = 1; i <= 5; i++) { const u = i / 5; p.push([x + w * u * 0.5 * (0.8 + q() * 0.3), y - h * (1 - u)]); if (i < 5) p.push([x + w * u * 0.24, y - h * (1 - u) - h * 0.02]); }
-  p.push([x + w * 0.06, y], [x + w * 0.05, y + h * 0.1], [x - w * 0.05, y + h * 0.1], [x - w * 0.06, y]);
-  for (let i = 5; i >= 1; i--) { const u = i / 5; if (i < 5) p.push([x - w * u * 0.24, y - h * (1 - u) - h * 0.02]); p.push([x - w * u * 0.5 * (0.8 + q() * 0.3), y - h * (1 - u)]); }
-  g.fillStyle = css(color, a); path(g, p); g.fill();
+// A round tree in a few loose dabs.
+function tree(g, x, y, h, w, color, a, q) {
+  g.strokeStyle = css(0x5a3a50, a * 0.9); g.lineWidth = 0.13; g.beginPath(); g.moveTo(x, y + h * 0.1); g.lineTo(x, y - h * 0.5); g.stroke();
+  g.fillStyle = css(color, a); g.beginPath();
+  for (let i = 0; i < 7; i++) { const k = (i / 7) * TAU, r = w * (0.26 + q() * 0.12), cx = x + Math.cos(k) * w * 0.24, cy = y - h * 0.62 + Math.sin(k) * h * 0.2; g.moveTo(cx + r, cy); g.arc(cx, cy, r, 0, TAU); }
+  g.fill();
 }
 
 function curl(g, x, y, sx, sy, r) {
@@ -61,8 +57,8 @@ function forest(g, q) {
   wash(g, [[0.9, 1.0], [14.5, 1.0], [14.7, 11.6], [11, 13.4], [7.7, 12.6], [4.2, 13.5], [0.7, 11.8]], 0x2f9a98, { q, layers: 16, alpha: 0.09, wobble: 0.8 });
   wash(g, [[0.9, 0.9], [14.5, 0.9], [14.6, 6.6], [7.7, 5.2], [0.8, 6.6]], 0x2a3a9a, { q, layers: 16, alpha: 0.1, wobble: 0.9 });
   wash(g, ring(7.7, 5.9, 2.7), 0xffe9b0, { q, layers: 14, alpha: 0.1, wobble: 0.15 });
-  for (let i = 0; i < 26; i++) { const x = 0.8 + q() * 13.8; if (Math.abs(x - 7.7) > 2.3) pine(g, x, 5.4 + q() * 1.2, 2.2 + q() * 2, 1.5 + q(), 0x2f7fa0, 0.42, q); }
-  for (let i = 0; i < 24; i++) { const x = 0.7 + q() * 14; if (Math.abs(x - 7.7) > 2) pine(g, x, 8.4 + q() * 1.6, 2.2 + q() * 1.6, 1.5 + q(), 0x136a62, 0.55, q); }
+  for (let i = 0; i < 26; i++) { const x = 0.8 + q() * 13.8; if (Math.abs(x - 7.7) > 2.3) tree(g, x, 5.4 + q() * 1.2, 2.2 + q() * 2, 1.5 + q(), [0x2f7fa0, 0x5b6fc0, 0x3f9a9a][i % 3], 0.42, q); }
+  for (let i = 0; i < 24; i++) { const x = 0.7 + q() * 14; if (Math.abs(x - 7.7) > 2) tree(g, x, 8.4 + q() * 1.6, 2.2 + q() * 1.6, 1.5 + q(), [0x1f7a70, 0xe08a9a, 0x3f9a78, 0xeaa050][i % 4], 0.55, q); }
   // The path up the middle, and the stream under the ramp.
   wash(g, [[6.4, 13.2], [6.9, 10.4], [6.2, 8], [7.1, 5.4], [7.3, 1.1], [8.1, 1.1], [8.4, 5.2], [8.0, 8.2], [8.9, 10.4], [9.2, 13.2]], 0xfbe3b5, { q, layers: 12, alpha: 0.1, wobble: 0.3 });
   wash(g, [[11.2, 13], [12.6, 9.6], [13.2, 6], [13.0, 2.2], [14.6, 1.4], [14.7, 7], [13.8, 11], [13.0, 13.2]], C.sky, { q, layers: 12, alpha: 0.1, wobble: 0.3 });
@@ -97,8 +93,9 @@ function dragon(g, q) {
 
 const PAINT = [forest, castle, dragon];
 // One spread, returned as its left and right page.
+const S = 92, TEXT_Y = 13.75;   // pixels per inch, and where the picture ends
 export function spreadArt(n) {
-  const S = 92, W = BOOK.w * 2, H = BOOK.y1 - BOOK.y0, [c, g] = canvas(W * S, H * S), q = rng(401 + n * 77);
+  const W = BOOK.w * 2, H = BOOK.y1 - BOOK.y0, [c, g] = canvas(W * S, H * S), q = rng(401 + n * 77);
   g.scale(S, S);
   g.fillStyle = '#f6e8cb'; g.fillRect(0, 0, W, H);
   for (let i = 0; i < 260; i++) { g.fillStyle = css(i % 2 ? 0xd9b98a : 0xffffff, 0.035); g.beginPath(); g.arc(q() * W, q() * H, 0.4 + q() * 1.6, 0, TAU); g.fill(); }
@@ -110,25 +107,41 @@ export function spreadArt(n) {
     g.lineWidth = 0.07; g.strokeRect(x0, 0.35, w, h); g.lineWidth = 0.025; g.strokeRect(x0 + 0.14, 0.49, w - 0.28, h - 0.28);
     g.lineWidth = 0.05; for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) curl(g, x0 + (sx > 0 ? 0.24 : w - 0.24), 0.35 + (sy > 0 ? 0.24 : h - 0.24), sx, sy, 0.42);
   }
-  // The story, under the picture.
-  const [title, left, right] = STORY[n], ink = '#3a2350';
-  g.textBaseline = 'alphabetic'; g.textAlign = 'center'; g.fillStyle = ['#1f5a5c', '#8c3f6c', '#a62a35'][n]; g.font = `italic 700 0.62px ${SERIF}`;
-  const words = title.split(' '), half = Math.ceil(words.length / 2); g.fillText(words.slice(0, half).join(' '), BOOK.w / 2, 14.55); g.fillText(words.slice(half).join(' '), BOOK.w * 1.5, 14.55);
-  [left, right].forEach((text, k) => {
-    const x0 = 0.95 + k * BOOK.w, max = BOOK.w - 1.9; let y = 15.45, x = x0, room = max;
-    g.textAlign = 'left'; g.fillStyle = ink;
-    if (!k) { g.fillStyle = ['#2d8a8c', '#db6a7e', '#c93a45'][n]; g.fillRect(x0, 14.92, 1.05, 1.1); g.strokeStyle = '#b98224'; g.lineWidth = 0.05; g.strokeRect(x0, 14.92, 1.05, 1.1); g.fillStyle = '#fff3dc'; g.textAlign = 'center'; g.font = `700 1.0px ${SERIF}`; g.fillText(text[0], x0 + 0.52, 15.81); g.textAlign = 'left'; g.fillStyle = ink; text = text.slice(1); x = x0 + 1.18; room = max - 1.18; }
-    g.font = `0.47px ${SERIF}`;
-    let line = '', row = 0;
-    const flush = () => { g.fillText(line, x, y); y += 0.6; line = ''; if (++row === 2 || k) { x = x0; room = max; } };
-    for (const w of text.split(' ')) { if (g.measureText(line + w).width > room) flush(); line += w + ' '; }
-    flush();
-  });
-  g.textAlign = 'center'; g.font = `italic 0.4px ${SERIF}`; g.fillStyle = '#8a6a3c'; g.fillText(String(n * 2 + 1), BOOK.w / 2, H - 0.62); g.fillText(String(n * 2 + 2), BOOK.w * 1.5, H - 0.62);
   // Pages curve down into the spine.
   const s = g.createLinearGradient(BOOK.w - 1.5, 0, BOOK.w + 1.5, 0); s.addColorStop(0, 'rgba(70,35,60,0)'); s.addColorStop(0.42, 'rgba(70,35,60,.13)'); s.addColorStop(0.5, 'rgba(50,20,50,.5)'); s.addColorStop(0.58, 'rgba(70,35,60,.13)'); s.addColorStop(1, 'rgba(70,35,60,0)');
   g.fillStyle = s; g.fillRect(0, 0, W, H);
-  return [0, 1].map((k) => { const [p, h] = canvas(BOOK.w * S, H * S); h.drawImage(c, k ? c.width - p.width : 0, 0, p.width, p.height, 0, 0, p.width, p.height); return texture(p); });
+  // Each page keeps a clean copy of its text area, so the story can be rewritten later.
+  return [0, 1].map((k) => {
+    const [p, h] = canvas(BOOK.w * S, H * S), [blank, b] = canvas(p.width, p.height - TEXT_Y * S);
+    h.drawImage(c, k ? c.width - p.width : 0, 0, p.width, p.height, 0, 0, p.width, p.height);
+    b.drawImage(p, 0, -TEXT_Y * S);
+    return Object.assign(texture(p), { blank });
+  });
+}
+
+// Write the story under the picture. `story` is the text of the left and the right page.
+export function tellStory(pages, n, story) {
+  const H = BOOK.y1 - BOOK.y0;
+  pages.forEach((map, side) => {
+    const g = map.image.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(map.blank, 0, TEXT_Y * S);
+    g.setTransform(S, 0, 0, S, -side * map.image.width, 0);
+    const title = TITLES[n], ink = '#3a2350';
+    g.textBaseline = 'alphabetic'; g.textAlign = 'center'; g.fillStyle = ['#1f5a5c', '#8c3f6c', '#a62a35'][n]; g.font = `italic 700 0.62px ${SERIF}`;
+    const words = title.split(' '), half = Math.ceil(words.length / 2); g.fillText(words.slice(0, half).join(' '), BOOK.w / 2, 14.55); g.fillText(words.slice(half).join(' '), BOOK.w * 1.5, 14.55);
+    story.forEach((text, k) => {
+      const x0 = 0.95 + k * BOOK.w, max = BOOK.w - 1.9; let y = 15.45, x = x0, room = max;
+      g.textAlign = 'left'; g.fillStyle = ink;
+      if (!k) { g.fillStyle = ['#2d8a8c', '#db6a7e', '#c93a45'][n]; g.fillRect(x0, 14.92, 1.05, 1.1); g.strokeStyle = '#b98224'; g.lineWidth = 0.05; g.strokeRect(x0, 14.92, 1.05, 1.1); g.fillStyle = '#fff3dc'; g.textAlign = 'center'; g.font = `700 1.0px ${SERIF}`; g.fillText(text[0], x0 + 0.52, 15.81); g.textAlign = 'left'; g.fillStyle = ink; text = text.slice(1); x = x0 + 1.18; room = max - 1.18; }
+      g.font = `0.47px ${SERIF}`;
+      let line = '', row = 0;
+      const flush = () => { g.fillText(line, x, y); y += 0.6; line = ''; if (++row === 2 || k) { x = x0; room = max; } };
+      for (const w of text.split(' ')) { if (g.measureText(line + w).width > room) flush(); line += w + ' '; }
+      flush();
+    });
+    g.textAlign = 'center'; g.font = `italic 0.4px ${SERIF}`; g.fillStyle = '#8a6a3c'; g.fillText(String(n * 2 + 1), BOOK.w / 2, H - 0.62); g.fillText(String(n * 2 + 2), BOOK.w * 1.5, H - 0.62);
+    map.needsUpdate = true;
+  });
 }
 
 // ---- The table around the book: a night sky in blue paper and gold ink ------
@@ -147,7 +160,7 @@ export function tableArt(b) {
   for (const line of [[[-8.4, 36.8], [-5.4, 38.6], [-2.9, 40], [0, 39], [2.9, 40], [5.4, 38.6], [8.6, 37]], [[-6.8, 41.8], [-2.9, 40], [-1.6, 42.8], [2.4, 42.6], [2.9, 40]], [[0, 39], [-1.2, 36.9], [1.4, 37]]]) { path(g, line.map(([x, y]) => [x, Y(y)]), false); g.stroke(); line.forEach(([x, y]) => joint(x, y)); }
   // Book cover and the stack of page edges under the open spread.
   const top = Y(BOOK.y1), h = BOOK.y1 - BOOK.y0, w = BOOK.w;
-  g.shadowColor = 'rgba(8,6,30,.7)'; g.shadowBlur = 0.6 * S; g.shadowOffsetY = 0.14 * S; g.fillStyle = '#8f1f38'; g.beginPath(); g.roundRect(-w - 0.5, top - 0.42, w * 2 + 1, h + 0.84, 0.25); g.fill(); g.shadowColor = 'transparent';
+  g.shadowColor = 'rgba(8,6,30,.7)'; g.shadowBlur = 0.6 * S; g.shadowOffsetY = 0.14 * S; g.fillStyle = '#1c6476'; g.beginPath(); g.roundRect(-w - 0.5, top - 0.42, w * 2 + 1, h + 0.84, 0.25); g.fill(); g.shadowColor = 'transparent';
   g.strokeStyle = css(C.gold); g.lineWidth = 0.05; g.strokeRect(-w - 0.4, top - 0.32, w * 2 + 0.8, h + 0.64);
   for (let i = 0; i < 7; i++) { const e = 0.25 - i * 0.04; g.fillStyle = i % 2 ? '#fff3dc' : '#cdb48a'; g.fillRect(-w - e, top - e * 0.8, w * 2 + e * 2, h + e * 1.6); }
   // Paper clouds along the bottom, and a gold sunburst around the flippers.
@@ -181,7 +194,7 @@ export function lanternArt() {
   f.addColorStop(0, '#fff4bd'); f.addColorStop(0.4, '#ffbe4a'); f.addColorStop(1, '#d4592f'); g.fillStyle = f; g.fillRect(0, 0, 128, 128);
   g.strokeStyle = 'rgba(80,25,40,.75)'; g.lineWidth = 6; g.strokeRect(3, 3, 122, 122); g.lineWidth = 3;
   for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(i * 32, 0); g.lineTo(i * 32, 128); g.stroke(); }
-  path(g, star(64, 62, 26)); g.fillStyle = 'rgba(80,25,40,.8)'; g.fill(); return texture(c);
+  g.fillStyle = 'rgba(80,25,40,.8)'; g.beginPath(); g.arc(64, 62, 24, 0.7, TAU - 0.7); g.arc(76, 62, 17, TAU - 1.1, 1.1, true); g.fill(); return texture(c);
 }
 
 export function gateArt() {
@@ -210,7 +223,7 @@ export function starArt(face = '#ffe08a', ink = '#a8641c') {
 
 export function iconArt(kind) {
   const [c, g] = canvas(128, 128); g.fillStyle = '#d9b274'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#8a5a18'; g.lineWidth = 6; g.beginPath(); g.arc(64, 64, 57, 0, TAU); g.stroke(); g.fillStyle = '#3a2350';
-  if (kind === 0) { path(g, [[64, 18], [92, 56], [78, 56], [100, 92], [70, 92], [70, 108], [58, 108], [58, 92], [28, 92], [50, 56], [36, 56]]); g.fill(); }
+  if (kind === 0) { for (const [x, y, r] of [[64, 42, 22], [44, 58, 18], [84, 58, 18], [64, 62, 20]]) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); } g.fillRect(58, 70, 12, 38); }
   if (kind === 1) { path(g, [[28, 102], [28, 44], [38, 44], [38, 54], [48, 54], [48, 26], [58, 26], [58, 36], [70, 36], [70, 26], [80, 26], [80, 54], [90, 54], [90, 44], [100, 44], [100, 102]]); g.fill(); g.fillStyle = '#d9b274'; g.beginPath(); g.arc(64, 84, 11, Math.PI, 0); g.lineTo(75, 103); g.lineTo(53, 103); g.fill(); }
   if (kind === 2) { path(g, [[22, 34], [44, 40], [54, 28], [64, 38], [74, 28], [84, 40], [106, 34], [92, 60], [82, 84], [64, 108], [46, 84], [36, 60]]); g.fill(); g.fillStyle = '#f0b445'; for (const s of [-1, 1]) { path(g, [[64 + s * 8, 66], [64 + s * 24, 56], [64 + s * 18, 70]]); g.fill(); } }
   if (kind === 3) { g.font = `700 46px ${SERIF}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1UP', 64, 67); }
@@ -235,8 +248,8 @@ export function rampArt(kind) {
 
 export function ribbonArt() {
   const [c, g] = canvas(256, 128); g.clearRect(0, 0, 256, 128);
-  g.fillStyle = 'rgba(214,48,70,.5)'; g.fillRect(0, 10, 256, 108); g.fillStyle = 'rgba(240,180,69,1)'; g.fillRect(0, 4, 256, 9); g.fillRect(0, 115, 256, 9);
-  g.fillStyle = 'rgba(255,236,200,.95)'; for (let i = 0; i < 4; i++) { path(g, star(32 + i * 64, 64, 15)); g.fill(); }
+  g.fillStyle = 'rgba(238,122,95,.5)'; g.fillRect(0, 10, 256, 108); g.fillStyle = 'rgba(240,180,69,1)'; g.fillRect(0, 4, 256, 9); g.fillRect(0, 115, 256, 9);
+  g.fillStyle = 'rgba(255,236,200,.95)'; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(32 + i * 64, 64, i % 2 ? 6 : 12, 0, TAU); g.fill(); }
   const t = texture(c, { repeat: 1 }); t.repeat.set(0.25, 1 / 1.3); return t;
 }
 
@@ -247,9 +260,12 @@ export function edgeArt() {
   const t = texture(c, { repeat: 1 }); t.repeat.set(0.1, 0.25); return t;
 }
 export function clothArt() {
-  const [c, g] = canvas(256, 256), q = rng(4); g.fillStyle = '#8f1f38'; g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 256; i += 3) { g.fillStyle = `rgba(255,190,170,${0.03 + q() * 0.05})`; g.fillRect(i, 0, 1, 256); g.fillRect(0, i, 256, 1); }
-  g.strokeStyle = '#f0b445'; g.lineWidth = 3; for (const [x, y] of [[64, 64], [192, 192]]) { path(g, star(x, y, 20, 0.35, 8)); g.stroke(); } for (const [x, y] of [[192, 64], [64, 192]]) { g.beginPath(); g.arc(x, y, 5, 0, TAU); g.stroke(); }
+  const [c, g] = canvas(256, 256), q = rng(4); g.fillStyle = '#1c6476'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 256; i += 3) { g.fillStyle = `rgba(170,235,225,${0.03 + q() * 0.05})`; g.fillRect(i, 0, 1, 256); g.fillRect(0, i, 256, 1); }
+  g.strokeStyle = '#f0b445'; g.lineWidth = 3; 
+  // Little gold sprigs, stamped into the cover.
+  for (const [x, y, d] of [[64, 64, 1], [192, 192, -1]]) { g.beginPath(); g.moveTo(x - 18 * d, y + 26); g.quadraticCurveTo(x - 4 * d, y, x + 16 * d, y - 26); g.stroke(); for (const [u, a] of [[-12, 0.4], [0, 0.5], [11, 0.6]]) for (const k of [-1, 1]) { g.beginPath(); g.ellipse(x + (u + k * 10) * d, y - u * 1.4 + k * 5, 9, 4, (k > 0 ? 0.2 : 1.2) * d + a, 0, TAU); g.stroke(); } }
+   for (const [x, y] of [[192, 64], [64, 192]]) { g.beginPath(); g.arc(x, y, 5, 0, TAU); g.stroke(); }
   return texture(c, { repeat: 0.3 });
 }
 

@@ -14,7 +14,8 @@ if (!part) {
   for (const id of ['rust', 'pool']) for (const job of [['plunger'], ['left'], ['right'], ['mini'], ['soak', 1], ['soak', 2], ['soak', 3]]) jobs.push([id, ...job]);
   jobs.push(['pool', 'upper'], ['book', 'plunger']);
   for (const page of [0, 1, 2]) jobs.push(['book', 'left', page], ['book', 'right', page], ['book', 'soak', page]);
-  for (const s of [1, 2, 3]) jobs.push(['book', 'story', s]);
+  for (const id of ['rust', 'pool', 'book']) for (const s of [1, 2, 3]) jobs.push([id, 'story', s]);
+  for (const id of ['rust', 'pool', 'book']) jobs.push([id, 'rules']);
   const codes = await Promise.all(jobs.map((job) => new Promise((done) => {
     let out = '';
     const c = spawn(process.execPath, [fileURLToPath(import.meta.url), ...job.map(String)]);
@@ -204,13 +205,22 @@ if (part === 'soak') {
   check((ev.unstick || 0) < 4, `ball rarely sticks (${ev.unstick || 0} times in ${sim.toFixed(0)}s)`);
 }
 if (part === 'story') {
-  // 5. The same robot plays the real rules: every chapter must be finishable, again and again.
-  const { BookGame } = await import('../js/book/rules.js');
+  // 5. The same robot plays the real rules: missions must be finishable, again and again.
+  const rules = await import(`../js/${tableId}/rules.js`), Rules = rules.BookGame || rules.RustGame || rules.PoolGame, done = {};
   const calls = {}, view = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => tally(calls, k)) }), sound = { play: (n) => tally(calls, 'sound ' + n) };
   let g = null, multi = 0, stuck = 0, games = 0, bad = 0;
   const turned = {}, p = new Physics(buildTable(), (k, id, b) => { if (k === 'unstick') stuck++; g?.event(k, id, b); }, rnd);
-  g = new BookGame(p, view, sound, 'none');
-  const open = g.open.bind(g); g.open = (c) => { if (g.state === 'playing') tally(turned, c); open(c); };
+  g = new Rules(p, view, sound, 'none');
+  if (book) {
+    const open = g.open.bind(g); g.open = (c) => { if (g.state === 'playing') tally(turned, c); open(c); };
+    const end = g.end.bind(g); g.end = () => { end(); tally(done, g.ending.name); };
+    const finish = g.finish.bind(g); g.finish = (kind) => { finish(kind); tally(done, `page ${g.chapter + 1} ${kind ? 'gentle' : 'bold'}`); };
+  } else if (rust) {
+    const take = g.take.bind(g); g.take = (j) => { take(j); tally(done, 'start ' + j.id); };
+    const step = g.progress.bind(g); g.progress = () => { const j = g.job; step(); if (!g.job) tally(done, 'done ' + j.id); };
+  } else {
+    const did = g.did.bind(g); g.did = (id) => { const n = g.ticked, gold = g.golden; did(id); if (g.ticked > n) tally(done, id); if (g.golden && !gold) tally(done, 'golden'); };
+  }
   const hold = { left: 0, right: 0 }, minutes = 14;
   for (let t = 0; t < minutes * 60; t += DT) {
     if (g.state !== 'playing') { games++; g.start(); }
@@ -222,13 +232,70 @@ if (part === 'story') {
         if (!b.rail && dx > f.len * 0.4 && dx < f.len && b.y - f.y < 0.6 && b.y - f.y > -2.2 && rnd() < 0.03) { p.setFlippers(side, true); hold[side] = 0.15; }
       }
     }
+    if (g.board && rnd() < 0.001) g.flip(rnd() < 0.5 ? 'left' : 'right');
     p.step(); g.update(DT);
+    if ((t / DT | 0) % 500 === 0) { const m = g.mission(); if (!m.title || !m.short || m.lines.some((l) => !l.text || /undefined|NaN/.test(l.text + m.note + m.short))) bad++; }
     if (p.balls.length > 1) multi += DT;
-    if (p.page !== g.chapter || p.balls.length > 3 || p.balls.some((b) => b.x < -10.6 || b.x > 12 || b.y > 44.6 || !Number.isFinite(b.x))) bad++;
+    if ((book && p.page !== g.chapter) || p.balls.length > 3 || p.balls.some((b) => b.x < -10.6 || b.x > 12 || b.y > 44.6 || !Number.isFinite(b.x))) bad++;
   }
   console.log(`STORY ${minutes} min, ${games} games, chapters opened`, turned, `multiball ${multi.toFixed(0)}s, best ${g.best}, freed ${stuck}`);
-  check(bad === 0, 'page, balls and rules always agree');
-  check(turned[1] && turned[2], 'chapters one and two can be finished');
+  console.log('  missions', done, calls['sound bank'] ? `banked ${calls['sound bank']}, lost or late ${calls['sound blown'] || 0}` : '');
+  check(bad === 0, 'page, balls, rules and mission panel always agree');
+  if (book) check(turned[1] && turned[2], 'chapters one and two can be finished');
+  if (rust) check(Object.keys(done).filter((k) => k.startsWith('start')).length >= 2, 'the job board gets used');
+  if (tableId === 'pool') check(Object.keys(done).length >= 6, 'the to-do list can be ticked off');
   check(stuck < 4, `ball rarely sticks (${stuck})`);
+}
+if (part === 'rules') {
+  // 6. Missions step by step, with the shots fed in by hand.
+  const rules = await import(`../js/${tableId}/rules.js`), Rules = rules.BookGame || rules.RustGame || rules.PoolGame;
+  const view = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => {}) }), sound = { play() {} };
+  const make = () => {
+    let g = null;
+    const p = new Physics(buildTable(), (k, id, b) => g?.event(k, id, b), rnd);
+    g = new Rules(p, view, sound, 'none'); g.start(); p.balls.length = 0; g.ballA = p.addBall(0, 20); g.clock = 0;
+    g.do = (kind, id, n = 1) => { for (let i = 0; i < n; i++) { g.clock = 0; g.event(kind, id, g.ballA); } };
+    return g;
+  };
+  if (rust) {
+    const g = make(), solve = {
+      courier: () => { g.do('railEnd', 'leftRamp'); g.do('railEnd', 'rightRamp'); },
+      power: () => { g.do('bumper', 'bumperL', 6); g.do('target', 'hackL0', 4); },
+      smash: () => ['drop0', 'drop1', 'drop2'].forEach((d) => { g.p.dropDown[d] = true; g.do('drop', d); }),
+      tail: () => g.do('orbit', 'orbitL', 3),
+      heist: () => { for (const r of ['leftRamp', 'rightRamp']) g.do('railEnd', r); for (const o of ['orbitL', 'orbitR']) g.do('orbit', o); },
+    };
+    for (const j of rules.JOBS) {
+      g.do('scoop'); check(g.board && g.ballA.held > 50, 'the lift opens the job board');
+      g.board.i = g.open.indexOf(j); g.p.setFlippers('left', true); g.p.setFlippers('right', true); g.flip('left'); g.update(DT);
+      check(g.job === j && g.ballA.held < 1, `both flippers take ${j.id}`);
+      g.p.setFlippers('left', false); g.p.setFlippers('right', false); g.ballA.held = 0; g.p.resetDrops();
+      solve[j.id](); check(g.loot >= j.pay && !g.job && g.dropsDown(), `${j.id} pays ${g.loot}`);
+      const before = g.score, loot = g.loot; g.do('scoop'); check(g.loot === 0 && g.score - before === loot + 5000, 'loot is banked');
+    }
+    g.do('scoop'); check(g.job?.id === 'heist', 'four jobs lead to The Heist');
+    solve.heist(); check(g.loot > 120000 && g.open.length === 4, `the heist pays ${g.loot} and the board is fresh`);
+    g.lost(); check(g.loot === 0, 'losing the ball loses the loot');
+    g.take(rules.JOBS[0]); g.pending = 0; for (let t = 0; t < 61; t += 0.1) g.update(0.1); check(!g.job, 'jobs run out of time');
+  }
+  if (tableId === 'pool') {
+    const g = make(), balls = g.extra;
+    for (const [k, id, n] of [['railEnd', 'dive', 2], ['railEnd', 'coast', 2], ['target', 'card', 4], ['lane', 'sun', 3]]) for (let i = 0; i < n; i++) g.do(k, k === 'railEnd' ? id : id + i);
+    check(g.ticked === 4 && g.extra === balls + 1, 'four ticks earn an extra ball');
+    for (let i = 0; i < 3; i++) g.do('target', 'shell' + i);
+    g.do('bumper', 'beachBall', 10); g.do('scoop'); g.do('orbit', 'orbitL'); check(!g.golden, 'not before the last item'); g.do('orbit', 'orbitR');
+    check(g.golden, 'a full list starts Golden Hour');
+    g.pending = 0; g.p.balls.length = 0; g.save = 0; g.drained(); check(!g.golden && g.ticked === 0 && g.todo[0].need === 3 && g.ball === 1, 'then a longer list, on the extra ball');
+  }
+  if (book) for (let n = 0; n < 8; n++) {
+    const g = make(), way = [n & 1, n & 2, n & 4].map(Boolean), told = []; let page;
+    view.turnTo = (c, text) => { page = text; told.push(text); };
+    const solve = [[() => g.do('railEnd', 'riverR', 3), () => { for (let i = 0; i < 4; i++) g.do('target', 'lantern' + i); }],
+      [() => ['gate0', 'gate1', 'gate2'].forEach((d) => { g.p.dropDown[d] = true; g.do('drop', d); }), () => g.do('railEnd', 'stair', 3)],
+      [() => g.do('mover', 'dragon', 4), () => g.do('railEnd', 'wingL', 3)]];
+    way.forEach((gentle, c) => { solve[c][Number(gentle)](); g.do('scoop'); g.do('lift'); });
+    const want = rules.ENDINGS[way.filter(Boolean).length];
+    check(g.ending === want && page[0] === want.text && told.every((t) => t.length === 2 && t.every(Boolean)), `${way.map((w) => (w ? 'gentle' : 'bold')).join(', ')}: ${want.name}`);
+  }
 }
 process.exit(failed ? 1 : 0);

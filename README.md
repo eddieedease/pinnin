@@ -6,6 +6,14 @@ Pinball for the browser, built with three.js. Three tables, picked on the start 
 - **Long Weekend**: a sunny poolside. A diving board drops the ball into a pool with its own flippers, and an upper flipper aims at the garage.
 - **Once Upon a Tilt**: a paper pop-up book. Finish a chapter, shoot the bookmark, and the page turns to a new layout: lantern forest, castle, dragon.
 
+## Missions
+
+Each table has its own kind of mission. A panel on the left shows progress; phones show it in the message line.
+
+- **Rust District**: jobs. Break the ICE, park the ball in the lift, pick a job with the flippers and beat the clock. The loot only counts once it is banked at the lift. Four jobs lead to The Heist.
+- **Long Weekend**: a holiday to-do list, any order, no clock. Four ticks earn an extra ball, all eight start Golden Hour.
+- **Once Upon a Tilt**: a branching story. Every chapter can be finished in a gentle or a bold way, which leads to one of four endings.
+
 ## Run
 
 Serve the folder with any web server and open it. For development:
@@ -48,4 +56,4 @@ While loading, the game times a few full-screen frames and picks one of five qua
 
 Layout parts with a `page` number only exist while that page of the book is open.
 
-`npm test` simulates hundreds of shots to check that every ramp and target can still be hit, and has a robot play through the pop-up story.
+`npm test` simulates hundreds of shots to check that every ramp and target can still be hit, has a robot play the real rules of every table, and walks through all missions and endings.

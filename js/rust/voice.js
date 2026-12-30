@@ -23,6 +23,11 @@ export const rustVoice = {
       case 'gridDrain': s.tone('triangle', 180, 90, 0.2, 0.25); break;
       case 'award': [220, 277, 330, 440].forEach((f, i) => { s.tone('sawtooth', f, f, 0.2, 0.14, i * 0.08); s.tone('square', f / 2, f / 2, 0.2, 0.1, i * 0.08); }); s.clang(500, 0.6, 0.12, 0.32); break;
       case 'jackpot': for (let i = 0; i < 4; i++) { s.tone('sawtooth', 330, 660, 0.24, 0.18, i * 0.3); s.tone('square', 165, 330, 0.24, 0.12, i * 0.3); } s.clang(150, 1.4, 0.3); s.tone('sine', 90, 32, 0.8, 0.6); break;
+      case 'board': s.hiss(0.03, 2200, 4, 0.35); s.tone('square', 330, 330, 0.05, 0.12); s.tone('square', 247, 247, 0.07, 0.12, 0.05); break;
+      case 'step': s.tone('square', 440, 440, 0.06, 0.13); s.tone('square', 660, 660, 0.1, 0.13, 0.06); break;
+      case 'alarm': for (let i = 0; i < 4; i++) { s.tone('sawtooth', 620, 415, 0.28, 0.16, i * 0.3); s.tone('square', 310, 207, 0.28, 0.08, i * 0.3); } break;
+      case 'bank': for (let i = 0; i < 10; i++) s.clang(900 + i * 70, 0.12, 0.09, i * 0.045); s.clang(210, 1.2, 0.3, 0.45); [220, 330, 440, 660].forEach((f, i) => s.tone('sawtooth', f, f, 0.4, 0.12, 0.45 + i * 0.07)); break;
+      case 'blown': s.tone('sawtooth', 220, 55, 0.6, 0.28); s.hiss(0.4, 500, 0.8, 0.3); break;
       case 'saved': [330, 330, 494].forEach((f, i) => s.tone('square', f, f, 0.1, 0.14, i * 0.11)); break;
       case 'lost': s.tone('sawtooth', 165, 41, 0.95, 0.3); s.tone('sawtooth', 157, 39, 0.95, 0.3); s.hiss(0.6, 300, 0.7, 0.35); break;
       case 'over': [196, 185, 147, 98].forEach((f, i) => { s.tone('sawtooth', f, f * 0.98, 0.5, 0.2, 0.5 + i * 0.36); s.tone('square', f / 2, f / 2, 0.5, 0.12, 0.5 + i * 0.36); }); s.clang(110, 2, 0.3, 1.9); break;

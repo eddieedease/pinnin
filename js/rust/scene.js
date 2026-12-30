@@ -6,6 +6,8 @@ import { COLORS as C, PLATFORM_Z } from './layout.js';
 import { texture } from '../canvas.js';
 import { playfieldArt, platformArt, plateArt, capArt, meshArt, wallArt, smokeArt, wornMetal, concrete, greaseMap, scoreArt } from './art.js';
 
+const LAMP = new THREE.Color(0xffe2b4), HAZE = new THREE.Color(0xc9c2a8), SIREN = new THREE.Color(0xff3a1c);
+
 export class RustScene extends Scene {
   constructor(renderer, table, physics) {
     super(renderer, table, physics, {
@@ -19,6 +21,9 @@ export class RustScene extends Scene {
   animate(dt, time) {
     this.fans.forEach((f, i) => { f.rotation.z -= dt * (i ? 1.1 : 2.6); });
     this.smoke.forEach((s, i) => { const u = (time * 0.025 + i / 8) % 1; s.position.y = -36 + u * 34; s.material.opacity = 0.13 * Math.sin(u * Math.PI); s.material.rotation = i + time * 0.03; });
+    // Hot loot: the whole alley pulses red.
+    this.heat = (this.heat || 0) + ((this.alarm ? 0.55 + 0.45 * Math.sin(time * 5) : 0) - (this.heat || 0)) * Math.min(1, dt * 7);
+    this.key.color.copy(LAMP).lerp(SIREN, this.heat * 0.75); this.hemi.color.copy(HAZE).lerp(SIREN, this.heat);
     // The work lamp has a bad connection.
     this.key.intensity = 8200 * (Math.sin(time * 0.7) > 0.985 ? 0.72 + 0.28 * Math.sin(time * 60) : 1);
   }
@@ -257,6 +262,8 @@ export class RustScene extends Scene {
       if (s.kind === 'lane') flat(new THREE.CircleGeometry(0.6, 28), s.id, C.amber, s.x, s.y, 0, { map: capArt(s.letter, C.hazard, { seed: 50 + s.x }) });
       else if (s.kind !== 'orbit') flat(new THREE.CircleGeometry(0.42, 24), s.id, s.kind === 'outlane' ? 0xc8321a : C.amber, s.x, s.y);
     }
+    // One lamp per job: courier, power, smash, tail.
+    ['C', 'P', 'S', 'T'].forEach((c, i) => flat(new THREE.CircleGeometry(0.44, 28), 'job' + i, C.amber, (i - 1.5) * 1.05, 7.75, 0, { map: capArt(c, C.hazard, { seed: 70 + i }) }));
     flat(new THREE.CircleGeometry(0.8, 32), 'save', C.amber, 0, 3.9, 0, { map: capArt('1UP', C.rust) });
   }
 

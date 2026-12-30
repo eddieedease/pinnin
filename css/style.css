@@ -5,7 +5,7 @@
   --bg: 18 42 118; --panel: #2450ad; --panel-hover: #2f62c9; --edge: #8fdcea; --stripe: #fffaf0;
   --display: "Avenir Next", Futura, "Century Gothic", "URW Gothic", "Trebuchet MS", sans-serif; --body: "Avenir Next", Futura, "Century Gothic", "URW Gothic", "Trebuchet MS", sans-serif;
   --script: "Brush Script MT", "Segoe Script", "Snell Roundhand", cursive; }
-[data-table="book"] { --bone: #fff3dc; --dim: #c9bfe6; --hazard: #f0b445; --blood: #c93a45; --teal: #7fd0c4; --olive: #f2938a; --ink: #3a1c3f;
+[data-table="book"] { --bone: #fff3dc; --dim: #c9bfe6; --hazard: #f0b445; --blood: #d4604a; --teal: #7fd0c4; --olive: #f2938a; --ink: #3a1c3f;
   --bg: 28 27 74; --panel: #3a3686; --panel-hover: #4b46a3; --edge: #db6a7e; --stripe: #fff3dc;
   --display: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; --body: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
 * { box-sizing: border-box; margin: 0; }
@@ -64,6 +64,20 @@ body[data-menu] #menu { display: flex; }
 [data-table="book"] .hud ul:last-child { margin-bottom: 0; }
 [data-table="book"] .score { margin: 2.5vh 0 1.5vh; } [data-table="book"] .message { margin-top: 2.5vh; font-size: clamp(18px, 1.5vw, 27px); }
 
+/* Mission panel */
+#mission { margin-top: 1.4vh; }
+#mission h2 { margin: 0 0 .35em; font: 700 clamp(16px, 1.25vw, 21px)/1.15 var(--display); color: var(--bone); }
+#mission ul { margin: 0; } #mission li { margin: 0 0 .22em; padding-left: 1.35em; position: relative; font-size: clamp(14px, 1vw, 17px); line-height: 1.25; }
+#mission li::before { content: ""; position: absolute; left: 0; top: .2em; width: .8em; height: .8em; border: 2px solid var(--dim); }
+#mission li.tip { padding-left: 0; color: var(--dim); } #mission li.tip::before { display: none; }
+#mission li.done { color: var(--dim); text-decoration: line-through; } #mission li.done::before { background: var(--teal); border-color: var(--teal); }
+#mission li.hot { color: var(--hazard); font-weight: 700; } #mission li.hot::before { border-color: var(--hazard); background: var(--hazard); }
+#missionBar { height: 8px; margin: 0 0 .6em; background: var(--panel, #2c271f); } #missionBar i { display: block; height: 100%; background: var(--hazard); transform-origin: left; }
+#missionNote { margin-top: .4em; font-size: 14px; color: var(--dim); }
+[data-table="rust"] #mission { padding: .7em .8em; background: rgb(20 16 12 / .8); border-left: 6px solid var(--hazard); }
+[data-table="rust"] #mission h2 { font-weight: 400; font-size: clamp(18px, 1.5vw, 26px); }
+[data-table="pool"] .message, [data-table="book"] .message { min-height: 2.3em; }
+
 /* Choose a table */
 #cards, #back { display: none; }
 [data-menu="tables"] :is(#play, #choose, #full, #sound, #graphics, #quit) { display: none; }
@@ -81,7 +95,8 @@ body[data-menu] #menu { display: flex; }
 
 /* Touch screens */
 #touchBar { display: none; position: fixed; top: calc(8px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); z-index: 3; gap: 8px; }
-[data-touch]:not([data-menu]):not([data-loading]) #touchBar { display: flex; }
+[data-touch]:not([data-menu]):not([data-loading]) #touchBar { display: grid; grid-auto-flow: row; direction: rtl; grid-template-columns: auto auto; }
+#touchPause { order: -1; }
 #touchBar button { width: 46px; height: 46px; padding: 11px; border: 0; background: rgb(var(--bg) / .7); }
 #touchBar svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--bone); stroke-width: 2.6; }
 .touchHint, [data-touch] .keyHint, [data-touch] #help { display: none; }

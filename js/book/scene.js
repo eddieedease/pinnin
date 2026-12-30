@@ -5,7 +5,7 @@ import { Scene, V, UP, sweep, circle, box, shapeOf } from '../scene.js';
 import { rng } from '../canvas.js';
 import { mouth } from '../kit.js';
 import { COLORS as C, BOOK, FOREST, CASTLE, DRAGON } from './layout.js';
-import { cut, tint, solid, merge, pleat, pine, starShape, disc, tower, wallTop, hills, cloud, flame } from './paper.js';
+import { cut, tint, solid, merge, puff, leaf, leafy, starShape, disc, tower, wallTop, hills, cloud, flame } from './paper.js';
 import * as art from './art.js';
 
 const DESK = -5.7, STAGE = 2.7;
@@ -38,9 +38,9 @@ export class BookScene extends Scene {
       () => this.buildMaterials(),
       () => { this.buildEnvironment(); this.buildLighting(); },
       ...[0, 1, 2].map((n) => () => { (this.pageMaps ||= [])[n] = art.spreadArt(n); }),
-      () => { this.buildCabinet(); this.buildPlunger(C.red); },
+      () => { this.buildCabinet(); this.buildPlunger(C.coral); },
       () => { this.buildPages(); this.buildWalls(); for (const r of Object.values(this.table.rails)) this.buildRail(r); },
-      () => { this.buildFixtures(); this.buildFlippers(this.mat(C.cream, { roughness: 0.8 }), this.mat(C.red, { roughness: 0.5 })); },
+      () => { this.buildFixtures(); this.buildFlippers(this.mat(C.cream, { roughness: 0.8 }), this.mat(C.coral, { roughness: 0.5 })); },
       () => this.buildForest(), () => this.buildCastle(), () => this.buildDragon(),
       () => { const from = this.scene.children.length; this.buildSurroundings(); this.scenery = this.scene.children.slice(from); this.buildDust(); this.buildBolts(); this.pose(); },
     ];
@@ -106,7 +106,12 @@ export class BookScene extends Scene {
     }
   }
   fold() { this.folding = true; }
-  turnTo(n) { this.goal = n; this.folding = false; }
+  // Turn to a page. Its story depends on what happened before, so it is written just in time.
+  turnTo(n, story) {
+    this.goal = n; this.folding = false;
+    if (this.told[n] !== story) { this.told[n] = story; art.tellStory(this.pageMaps[n], n, story); }
+    this.rampArrows[0].visible = n !== FOREST; this.rampArrows[1].visible = n !== CASTLE;
+  }
 
   animatePages(dt) {
     const s = this.spreads[this.page], before = s.open;
@@ -240,10 +245,12 @@ export class BookScene extends Scene {
     const arrow = new THREE.ShapeGeometry(shapeOf([[-0.5, -0.6], [0, -0.3], [0.5, -0.6], [0, 0.65]])), face = art.starArt();
     for (const s of this.table.sensors) {
       if (s.kind === 'star') { flat(new THREE.ShapeGeometry(shapeOf(starShape(0.95, 0.5))), s.id, C.gold, s.x, s.y); this.halo(s.id, s.x, s.y, 0.5, 4.4); }
-      else if (s.kind !== 'orbit') flat(new THREE.CircleGeometry(0.42, 24), s.id, s.kind === 'outlane' ? C.red : C.gold, s.x, s.y);
+      else if (s.kind !== 'orbit') flat(new THREE.CircleGeometry(0.42, 24), s.id, s.kind === 'outlane' ? C.coral : C.gold, s.x, s.y);
     }
     for (const s of [-1, 1]) flat(arrow, s < 0 ? 'shotOrbitL' : 'shotOrbitR', C.peach, s * 8.85, 22, 0);
-    flat(arrow, 'shotBook', C.red, 0, 29.2); flat(arrow, 'shotBook2', C.red, 0, 21.4);
+    this.told = []; this.rampArrows = [-1, 1].map((s) => flat(arrow, s < 0 ? 'shotRampL' : 'shotRampR', C.gold, s * 4.35, 19.95, s * -0.3));
+    for (const a of this.rampArrows) a.scale.setScalar(0.72);
+    flat(arrow, 'shotBook', C.coral, 0, 29.2); flat(arrow, 'shotBook2', C.coral, 0, 21.4);
     [0, 1, 2].forEach((i) => flat(new THREE.CircleGeometry(0.62, 32), 'chapter' + i, 0xffffff, (i - 1) * 1.6, 12.4, 0, { map: art.iconArt(i) }));
     flat(new THREE.CircleGeometry(0.75, 32), 'save', 0xffffff, 0, 3.4, 0, { map: art.iconArt(3) });
 
@@ -257,7 +264,7 @@ export class BookScene extends Scene {
     // Bookmark: a hole in the spine under a red ribbon with a brass clasp.
     const { x, y } = this.table.scoop, hole = this.add(new THREE.CircleGeometry(0.78, 32), new THREE.MeshBasicMaterial({ color: 0x140f30 })); hole.rotation.x = -Math.PI / 2; hole.position.copy(V(x, y, 0.05));
     const rim = this.add(new THREE.TorusGeometry(0.82, 0.09, 10, 36), this.lamp('bookmark', C.gold)); rim.rotation.x = Math.PI / 2; rim.position.copy(V(x, y, 0.09)); this.halo('bookmark', x, y, 0.8, 5.4, 0xff9a5a);
-    const tag = this.stand(null, [cut([[-1.35, 0], [1.35, 0], [1.35, 1.25], [0, 1.9], [-1.35, 1.25]], C.red, { d: 0.14, y: 1 }), cut(starShape(0.42), C.gold, { d: 0.06, y: 1.95, z: 0.14 })], 0, 35.7); tag.rotation.x = -0.25;
+    const tag = this.stand(null, [cut([[-1.35, 0], [1.35, 0], [1.35, 1.25], [0, 1.9], [-1.35, 1.25]], C.coral, { d: 0.14, y: 1 }), cut(starShape(0.42), C.gold, { d: 0.06, y: 1.95, z: 0.14 })], 0, 35.7); tag.rotation.x = -0.25;
 
     // Pinwheel at the mouth of the right orbit.
     const w = this.table.spinners[0], arms = [];
@@ -280,23 +287,27 @@ export class BookScene extends Scene {
     this.trees = T.bumpers.filter((b) => b.page === n).map((b, i) => {
       const g = this.bumperBase(n, b, C.mint, (at, r) => {
         const parts = [solid(new THREE.CylinderGeometry(r * 0.86, r * 0.86, 0.5, 28), 0x7a4a3a, { y: 0.3 })];
-        // Four pleated skirts of green paper, each turned a little further.
-        for (let k = 0; k < 4; k++) parts.push(solid(pleat(r * (1.02 - k * 0.2), 1.15 - k * 0.06), [0x1f6b57, 0x2f8a68, 0x49a87a, 0x7cc795][k], { tip: [0x3f9a74, 0x5cb887, 0x86d09c, 0xd6f0b8][k], y: 0.62 + k * 0.6, ry: k * 0.5 + i }));
-        parts.push(cut(starShape(0.3), C.gold, { d: 0.08, y: 3.65 }));
+        // A trunk under honeycomb paper balls. One tree in blossom, one in leaf, one in its autumn coat.
+        const [deep, mid, pale] = [[0xc9607f, C.blossom, 0xffdfe0], [0x2f7f74, C.leaf, 0xd3e8a0], [0xd9743f, C.apricot, 0xffe6a6]][i];
+        parts.push(solid(new THREE.CylinderGeometry(0.17, 0.26, 1.5, 10), 0x7a5148, { tip: 0xa87a62, y: 1.2 }));
+        for (const [x, y, z, q, turn] of [[0, 2.5, 0, 0.98, 0], [-0.5, 2.15, 0.42, 0.55, 0.5], [0.55, 2.3, 0.35, 0.5, 1], [0.12, 3.3, 0.05, 0.6, 1.5]]) parts.push(solid(puff(r * q, 0.86), q > 0.9 ? deep : mid, { tip: q > 0.9 ? mid : pale, x: x * r, y, z: z * r, ry: turn + i }));
         this.add(merge(parts), this.paper, { parent: at, cast: true, receive: true });
       });
       return { g, id: b.id };
     });
     for (const t of T.targets.filter((q) => q.page === n)) this.lantern(t);
 
-    // Woods along both sides and on the stage.
-    const q = rng(17), green = [0x1f4f55, C.forest, 0x3a7f6a, 0x54967a];
+    // Woods along both sides and on the stage: leaf green, teal, blossom and apricot side by side.
+    const q = rng(17), coat = [[0x2a7a78, 0x8fd0b4], [C.leaf, 0xd3e8a0], [0xc9708c, 0xffd3d6], [0x3f8f86, 0xaadcc0], [0xdc8a4c, 0xffdf9c], [0x5a6fae, 0xb9c6ee]];
     for (const s of [-1, 1]) for (let i = 0; i < 9; i++) {
-      const y = 9 + i * 3.9, h = 4.2 + q() * 2.6, x = (s < 0 ? -11.4 : 13) + s * (i % 2) * 1.3, z = 2.1 + ((y + 0.8) / 46) * 3;
-      this.stand(n, [cut(pine(h * 0.62, h), green[i % 4], { tip: 0x7fbf9c }), cut(pine(h * 0.4, h * 0.66), green[(i + 2) % 4], { tip: 0x9ed3b5, x: s * -0.7, z: 0.35 })], x, y, i % 2 ? z - 1.5 : z, { delay: 0.1 + q() * 0.5, lean: 0.08 });
+      const y = 9 + i * 3.9, h = 4.2 + q() * 2.2, x = (s < 0 ? -11.6 : 13.2) + s * (i % 2) * 1.3, z = 2.1 + ((y + 0.8) / 46) * 3, k = i + (s > 0 ? 3 : 0);
+      this.stand(n, [...leafy(h, ...coat[k % 6], { turn: i }), ...leafy(h * 0.6, ...coat[(k + 3) % 6], { x: s * -0.75, z: 0.4, slim: 0.9, turn: i + 2 })], x, y, i % 2 ? z - 1.5 : z, { delay: 0.1 + q() * 0.5, lean: 0.08 });
     }
-    const row = (y, count, h0, color, tip, seed, delay) => { const p = [], r = rng(seed); for (let i = 0; i < count; i++) { const h = h0 * (0.75 + r() * 0.5); p.push(cut(pine(h * 0.6, h), color, { tip, x: -12 + (24 * (i + 0.5)) / count + (r() - 0.5), z: (i % 2) * 0.14 })); } this.stand(n, p, 0.8, y, STAGE + 0.1, { delay }); };
-    row(49.6, 9, 8.5, 0x27406b, 0x5a7fb0, 3, 0.5); row(47.6, 11, 6, 0x1f5a5c, 0x5fae98, 5, 0.3); row(46, 13, 3.4, C.forest, 0x8fd0a4, 9, 0.1);
+    const row = (y, count, h0, coats, slim, seed, delay) => { const p = [], r = rng(seed); for (let i = 0; i < count; i++) p.push(...leafy(h0 * (0.75 + r() * 0.5), ...coats[i % coats.length], { x: -12 + (24 * (i + 0.5)) / count + (r() - 0.5), z: (i % 2) * 0.2, slim, turn: i })); this.stand(n, p, 0.8, y, STAGE + 0.1, { delay }); };
+    row(49.6, 9, 8.5, [[0x3a4a8c, 0x7f93cf], [0x4c4a92, 0xa394cf]], 0.5, 3, 0.5); row(47.6, 9, 6, [coat[0], coat[2], coat[3]], 0.75, 5, 0.3); row(46, 11, 3.2, [coat[1], coat[4], coat[0], coat[2]], 0.95, 9, 0.1);
+    // Toadstools along the front of the stage.
+    const caps = []; for (let i = 0; i < 9; i++) { const x = -11 + i * 2.9 + q(), h = 0.7 + q() * 0.7, w = 0.7 + q() * 0.4; caps.push(cut([[-0.13, 0], [0.13, 0], [0.1, h], [-0.1, h]], C.cream, { x }), cut(Array.from({ length: 13 }, (_, k) => [Math.cos((k / 12) * Math.PI) * w, Math.sin((k / 12) * Math.PI) * w * 0.8]), [C.plum, C.coral, C.teal][i % 3], { x, y: h * 0.9, z: 0.05, tip: C.peach })); }
+    this.stand(n, caps, 0.8, 44.6, STAGE + 0.1, { delay: 0.05 });
     // An owl keeps watch from the stage.
     const owl = [cut([[-0.9, 0], [0.9, 0], [1.1, 1.2], [0.95, 2.1], [1.0, 2.7], [0.5, 2.35], [-0.5, 2.35], [-1.0, 2.7], [-0.95, 2.1], [-1.1, 1.2]], 0x8a5a4a, { tip: 0xb98260 }), cut([[-0.55, 0.15], [0.55, 0.15], [0.6, 1.2], [0, 1.5], [-0.6, 1.2]], C.peach, { z: 0.1, d: 0.06 })];
     for (const s of [-1, 1]) owl.push(cut(disc(0.42, 20), C.cream, { x: s * 0.42, y: 1.82, z: 0.12, d: 0.06 }), cut(disc(0.2, 14), 0x2a1a3a, { x: s * 0.42, y: 1.8, z: 0.2, d: 0.04 }));
@@ -309,7 +320,7 @@ export class BookScene extends Scene {
     this.lanternMap ||= art.lanternArt();
     const body = this.add(new THREE.BoxGeometry(len, 1.15, 0.5), this.lamp(t.id, 0xffffff, { map: this.lanternMap }), { parent: g, cast: true }); body.position.y = 0.75;
     const roof = new THREE.ConeGeometry(len * 0.66, 0.55, 4).rotateY(Math.PI / 4).scale(1, 1, 0.7);
-    this.add(merge([solid(roof, C.red, { y: 1.6 }), solid(new THREE.BoxGeometry(len * 1.06, 0.14, 0.6), C.gold, { y: 0.14 }), solid(new THREE.TorusGeometry(0.16, 0.04, 6, 14), C.gold, { y: 1.98 })]), this.paper, { parent: g, cast: true });
+    this.add(merge([solid(roof, C.plum, { y: 1.6 }), solid(new THREE.BoxGeometry(len * 1.06, 0.14, 0.6), C.gold, { y: 0.14 }), solid(new THREE.TorusGeometry(0.16, 0.04, 6, 14), C.gold, { y: 1.98 })]), this.paper, { parent: g, cast: true });
     this.halo(t.id, 0, 0, 0.9, 5.2, 0xffb84d, g);
   }
 
@@ -426,7 +437,7 @@ export class BookScene extends Scene {
     const mug = put(new THREE.CylinderGeometry(3.2, 2.9, 6.6, 28, 1, true), this.paint.rose, -24, 17, DESK + 3.3); mug.material.side = THREE.DoubleSide;
     [[0.35, 0.1, C.gold], [-0.3, 0.2, C.teal], [0.1, -0.25, C.red], [-0.12, -0.05, C.sky], [0.28, -0.2, C.plum]].forEach(([a, b, c], i) => { const l = 12 + i * 0.7, m = this.add(merge([solid(new THREE.CylinderGeometry(0.42, 0.42, l, 6), c, { y: l / 2 }), solid(new THREE.ConeGeometry(0.42, 1.2, 6), 0xf0cfa0, { y: l + 0.6 }), solid(new THREE.ConeGeometry(0.15, 0.42, 6), c, { y: l + 1.02 })]), this.paper, { cast: true }); m.position.copy(V(-24 + a * 2, 17 + b * 2, DESK + 0.4)); m.rotation.set(-b, 0, -a); });
     // Off-cuts lying about.
-    const scraps = [], q = rng(44); for (let i = 0; i < 46; i++) { const s = 0.5 + q() * 1.1, left = q() > 0.5; scraps.push(cut([starShape(s), [[0, 0], [s * 2, 0.2], [s, s * 1.5]], disc(s * 0.8, 16), pine(s * 1.4, s * 2.2)][i % 4], [C.gold, C.rose, C.teal, C.mint, C.peach, C.cream, C.sky][i % 7], { d: 0.08, rx: -Math.PI / 2, ry: q() * 6, x: (left ? -14 : 15.5) + (left ? -1 : 1) * q() * 24, y: DESK + 0.05 + (i % 3) * 0.05, z: -(q() * 56 - 6) })); } this.add(merge(scraps), this.paper, { receive: true, cast: true });
+    const scraps = [], q = rng(44); for (let i = 0; i < 46; i++) { const s = 0.5 + q() * 1.1, left = q() > 0.5; scraps.push(cut([starShape(s), [[0, 0], [s * 2, 0.2], [s, s * 1.5]], disc(s * 0.8, 16), leaf(s * 1.1, s * 2.2)][i % 4], [C.gold, C.rose, C.teal, C.mint, C.peach, C.cream, C.sky][i % 7], { d: 0.08, rx: -Math.PI / 2, ry: q() * 6, x: (left ? -14 : 15.5) + (left ? -1 : 1) * q() * 24, y: DESK + 0.05 + (i % 3) * 0.05, z: -(q() * 56 - 6) })); } this.add(merge(scraps), this.paper, { receive: true, cast: true });
     // Origami cranes circling over the theatre.
     this.cranes = [C.cream, C.rose, C.sky].map((c, i) => {
       const g = new THREE.Group(); this.scene.add(g);

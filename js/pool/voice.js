@@ -32,6 +32,8 @@ export const poolVoice = {
       case 'pump': bubbles(s, 9, 0.2); break;
       case 'award': piano(s, [65, 69, 72, 76], 0.13); piano(s, [70, 74, 77, 81], 0.13, 0.28); break;
       case 'ladder': [[70, 74, 77, 81], [72, 76, 79, 83], [69, 72, 76, 79], [77, 81, 84, 88]].forEach((k, i) => piano(s, k, 0.13, i * 0.24, 1)); SCALE.forEach((n, i) => marimba(s, n + 12, 0.18, 0.1 + i * 0.1)); break;
+      case 'tick': s.hiss(0.09, 3200, 2, 0.25); s.hiss(0.14, 2600, 2, 0.25, 0.09); [77, 81, 84, 89].forEach((n, i) => marimba(s, n, 0.24, 0.16 + i * 0.07)); break;
+      case 'golden': [[65, 69, 72, 76], [70, 74, 77, 81], [67, 70, 74, 77], [72, 76, 79, 82], [65, 72, 77, 81]].forEach((k, i) => piano(s, k, 0.13, i * 0.42, 1.6)); [84, 81, 79, 77, 79, 81, 84, 89, 86, 84].forEach((n, i) => marimba(s, n, 0.2, i * 0.21)); break;
       case 'saved': marimba(s, 72, 0.3); marimba(s, 77, 0.3, 0.1); marimba(s, 81, 0.3, 0.2); break;
       case 'lost': piano(s, [70, 73, 77, 80], 0.12); piano(s, [65, 69, 72], 0.12, 0.5, 1.6); break;
       case 'over': [[70, 74, 77, 81], [69, 72, 76, 79], [67, 70, 74, 77], [65, 69, 72, 76]].forEach((k, i) => piano(s, k, 0.12, 0.6 + i * 0.5, 1.6)); break;

@@ -28,14 +28,14 @@ export const TABLES = [
     id: 'book', name: 'Once Upon a Tilt', about: 'A pop-up story that turns its own pages', note: 'Three balls. One dragon.',
     bestKey: 'edpin-best-book', build: bookTable, Scene: BookScene, Rules: BookGame, voice: bookVoice, title: bookTitle, prepare: () => [],
     loading: ['Painting the pages', 'Folding the paper'],
-    shots: [['hazard', 'Chapter one: wake the four lanterns'], ['blood', 'Chapter two: knock down the castle gate'],
-      ['olive', 'Chapter three: hit the dragon or its wings'], ['teal', 'Page finished? Shoot the bookmark, top centre']],
+    shots: [['hazard', 'Every chapter can be finished in two ways'], ['blood', 'Your choices decide how the story ends'],
+      ['teal', 'Page finished? Shoot the bookmark, top centre']],
   },
   {
     id: 'rust', name: 'Rust District', about: 'Scrap metal, toxic rain, no refunds', note: 'Three balls. No refunds.',
     bestKey: 'edpin-best', build: rustTable, Scene: RustScene, Rules: RustGame, voice: rustVoice, title: (text) => rustTitle(text, RUST), prepare: artSteps,
     loading: ['Mixing rust', 'Welding the table'],
     shots: [['teal', 'Data Stream ramp returns to the left flipper'], ['blood', 'Skyway ramp climbs to The Grid'],
-      ['olive', 'Drop all 3 ICE targets to open the uplink lift'], ['hazard', 'Overclock exit on The Grid starts multiball']],
+      ['olive', 'Break the ICE to reach the lift and its job board'], ['hazard', 'Overclock exit on The Grid starts multiball']],
   },
 ];

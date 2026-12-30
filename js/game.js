@@ -9,15 +9,20 @@ export class Game {
 
   static readBest(key) { try { return Number(localStorage.getItem(key)) || 0; } catch { return 0; } }
 
-  // Table hooks: clear progress, set the lamps, react to a shot.
+  // Table hooks: clear progress, set the lamps, react to a shot, run timers, use the flipper keys, lose a ball (may return news to show).
   fresh() {}
   lamps() {}
   shot() {}
+  tick() {}
+  flip() {}
+  lost() {}
+  // What the mission panel shows: { title, lines: [{ text, done, hot }], time: 0..1, note, short }, or null.
+  mission() { return null; }
   welcome = '';
 
   reset() {
     this.score = 0; this.ball = 1; this.mult = 1; this.save = 0; this.autoPlunge = 0; this.pending = 0;
-    this.multiball = false;
+    this.multiball = false; this.extra = 0; this.clock = 0;
     this.fresh();
     this.view.clearPopups();
     this.p.balls.length = 0; this.p.resetDrops(); this.p.setFlippers('left', false); this.p.setFlippers('right', false);
@@ -37,6 +42,8 @@ export class Game {
     this.score += won;
     if (this.at) this.view.popup(won, this.at.x, this.at.y, this.at.z);
   }
+  // Mission timers only run while a ball is rolling on the main table.
+  rolling() { return this.p.balls.some((b) => !b.rail && !b.held && b.layer === 0 && b.x < 10); }
   say(text) { this.message = text; this.messageT = 4; }
   dropsDown() { return Object.keys(this.p.dropDown).length === this.p.table.drops.length; }
 
@@ -63,6 +70,8 @@ export class Game {
       return;
     }
     this.multiball = false;
+    const news = this.lost();
+    if (this.extra > 0) { this.extra--; this.sound.play('saved'); this.p.resetDrops(); this.p.serve(); this.say(`${news ? news + '. ' : ''}Extra ball: shoot again`); return; }
     this.sound.play('lost');
     if (this.ball >= 3) {
       this.state = 'over'; this.sound.play('over');
@@ -70,7 +79,7 @@ export class Game {
       return;
     }
     this.ball++; this.mult = 1; this.p.resetDrops(); this.p.serve();
-    this.say(`Ball ${this.ball}`);
+    this.say(news || `Ball ${this.ball}`);
   }
 
   update(dt) {
@@ -82,6 +91,8 @@ export class Game {
     const laneBusy = this.p.balls.some((b) => !b.rail && b.x > 10 && b.y < 36);
     if (this.pending && !laneBusy) { this.pending--; this.p.serve(); this.autoPlunge = 1.8; }
     if (this.autoPlunge > 0 && (this.autoPlunge -= dt) <= 0) this.p.plunge(0.75);
+    this.clock = Math.max(0, this.clock - dt);   // time since the plunge, for shots a plunged ball makes by itself
+    this.tick(dt);
     if (this.messageT > 0 && (this.messageT -= dt) <= 0) this.message = '';
   }
 }

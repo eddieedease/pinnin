@@ -2,10 +2,13 @@
 // Usage: node test/shots.mjs            (all parts, in parallel)
 //        node test/shots.mjs soak 2     (one part, with a seed)
 import { spawn } from 'node:child_process';
+import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildTable, PLATFORM_Z } from '../js/layout.js';
 import { Physics, DT } from '../js/physics.js';
 
+let failed = false;
+const check = (ok, msg) => { console.log((ok ? '  ok    ' : '  FAIL  ') + msg); if (!ok) failed = true; };
 const [part, seedArg] = process.argv.slice(2);
 if (!part) {
   const jobs = [['plunger'], ['left'], ['right'], ['mini'], ['soak', 1], ['soak', 2], ['soak', 3]];
@@ -15,6 +18,13 @@ if (!part) {
     c.stdout.on('data', (d) => (out += d)); c.stderr.on('data', (d) => (out += d));
     c.on('close', (code) => { console.log(`== ${job.join(' ')}\n${out}`); done(code); });
   })));
+  // The preloader must know every module the game ships with.
+  const { FILES } = await import('../js/boot.js');
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const shipped = ['js', 'vendor'].flatMap((d) => readdirSync(root + d, { recursive: true }).map((f) => `${d}/${f.replaceAll('\\', '/')}`)).filter((f) => f.endsWith('.js') && !/^js\/(boot|loader)\.js$/.test(f));
+  const wrong = [...shipped.filter((f) => !(f in FILES)), ...Object.keys(FILES).filter((f) => !shipped.includes(f))];
+  check(!wrong.length, `preloader file list matches the project ${wrong.join(', ')}`);
+  if (wrong.length) codes.push(1);
   const ok = codes.every((c) => c === 0);
   console.log(ok ? 'ALL PASSED' : 'FAILED');
   process.exit(ok ? 0 : 1);
@@ -23,8 +33,6 @@ let seed = 7 + 1000 * Number(seedArg || 0);
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const run = (p, secs, until) => { for (let t = 0; t < secs; t += DT) { p.step(); if (until?.(t)) return t; } return null; };
 const tally = (o, k) => { o[k] = (o[k] || 0) + 1; };
-let failed = false;
-const check = (ok, msg) => { console.log((ok ? '  ok    ' : '  FAIL  ') + msg); if (!ok) failed = true; };
 
 if (part === 'plunger') {
   // 0. The ball rests on the plunger, follows it back, and weak launches return to it.

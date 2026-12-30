@@ -1,23 +1,65 @@
 import { buildTable, COLORS } from './layout.js';
 import { Physics, DT } from './physics.js';
-import { Scene } from './scene.js';
+import { Scene, LEVELS } from './scene.js';
 import { Game } from './game.js';
 import { Sound } from './sound.js';
-import { titleArt } from './art.js';
+import { titleArt, artSteps } from './art.js';
+import { progress, breathe, done } from './loader.js';
+import { DOWNLOAD_SHARE } from './boot.js';
 
 const $ = (id) => document.getElementById(id);
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 
 const table = buildTable();
 const sound = new Sound();
-let game;
+let game, view;
 const physics = new Physics(table, (kind, id, ball) => {
   if (game?.state !== 'playing') return;
   sound.play(kind, typeof id === 'number' ? id : 1);
   game.event(kind, id, ball);
 });
-const view = new Scene($('view'), table, physics);
-game = new Game(physics, view, sound);
+
+// Graphics quality: automatic unless the player picked a level in the menu.
+let quality = LEVELS.findIndex((l) => l.name === store.get('edpin-quality'));   // -1 = automatic
+async function applyQuality(pause) {
+  if (quality < 0) await view.pickLevel(pause); else view.setLevel(quality);
+  watch.reset(); labels();
+}
+function cycleQuality() {
+  quality = quality < 0 ? LEVELS.length - 1 : quality - 1;
+  store.set('edpin-quality', quality < 0 ? 'auto' : LEVELS[quality].name);
+  applyQuality();
+}
+
+// Watches the real frame rate. When it stays low because of rendering, drop a level.
+const watch = {
+  reset() { this.time = this.frames = 0; this.wait = 2; this.before = null; },
+  tick(dt) {
+    if (document.hidden || dt > 1) return;
+    if (this.wait > 0) { this.wait -= dt; return; }
+    this.time += dt; this.frames++;
+    if (this.time < 1.5) return;
+    this.fps = this.frames / this.time; this.time = this.frames = 0;
+    if (quality >= 0) return;
+    if (this.before) {
+      // Dropping a level did not help and frames are cheap: the limit is elsewhere (a 30 Hz screen, say).
+      const { fps, level } = this.before; this.before = null;
+      if (this.fps < fps * 1.1 && view.frameCost() < 13) { view.setLevel(level); this.wait = 60; labels(); return; }
+    }
+    if (this.fps > 50 || view.level === 0) return;
+    const cost = view.frameCost();
+    if (cost < 7) { this.wait = 15; return; }
+    this.before = { fps: this.fps, level: view.level };
+    view.setLevel(Math.max(0, view.level - (cost > 45 ? 2 : 1))); this.wait = 1.5; labels();
+  },
+};
+watch.reset();
+let info = false, gpu = '';
+function toggleInfo() { info = !info; $('info').hidden = !info; }
+function showInfo() {
+  const c = $('view');
+  show('info', `${Math.round(watch.fps || 0)} fps, ${LEVELS[view.level].name}${quality < 0 ? ' (auto)' : ''}, ${c.width} x ${c.height}\n${gpu ||= view.gpuName()}`);
+}
 
 // Overall pace. Scaling time slows ball, gravity and flippers together, so shots keep their exact paths.
 const DEFAULT_SPEED = 0.7;
@@ -30,7 +72,7 @@ function changeSpeed(d) {
 
 const FLIP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 const held = new Set();
-let menu = 'start', charge = 0, charging = false, nudgeWait = 0, notch = 0;
+let menu = 'loading', charge = 0, charging = false, nudgeWait = 0, notch = 0;
 
 // ---- Menu: start screen, pause and game over share one panel ----------------
 const MENUS = {
@@ -43,7 +85,10 @@ function openMenu(kind) {
   const m = MENUS[kind];
   document.body.dataset.menu = kind; view.menuOpen = true;
   $('menuTitle').textContent = m.title || ''; $('menuTitle').hidden = !m.title;
-  $('menuNote').textContent = m.note(); $('play').textContent = m.play;
+  $('menuNote').textContent = kind === 'start' && view.isSoftware()
+    ? 'This browser is not using your graphics chip, so the game will be slow. Turn on hardware acceleration in the browser settings.'
+    : m.note();
+  $('play').textContent = m.play;
   $('quit').hidden = kind === 'start';
   $('play').focus({ preventScroll: true });
 }
@@ -63,13 +108,14 @@ async function fullscreen() {
 function toggleSound() { sound.toggle(); labels(); if (!menu) game.say(sound.muted ? 'Sound off' : 'Sound on'); }
 function labels() {
   $('full').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+  $('graphics').textContent = quality < 0 ? `Graphics: auto (${LEVELS[view.level].name.toLowerCase()})` : `Graphics: ${LEVELS[quality].name.toLowerCase()}`;
   $('sound').textContent = sound.muted ? 'Sound: off' : 'Sound: on';
 }
 $('play').onclick = play;
 $('full').onclick = fullscreen;
 $('sound').onclick = toggleSound;
+$('graphics').onclick = cycleQuality;
 $('quit').onclick = () => { game.quit(); openMenu('start'); };
-$('title').append(titleArt('PinniN', COLORS));
 document.addEventListener('fullscreenchange', labels);
 
 // ---- Controls ---------------------------------------------------------------
@@ -90,13 +136,14 @@ function menuKey(e) {
 
 addEventListener('pointerdown', () => sound.unlock());
 addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (menu === 'loading' || e.ctrlKey || e.metaKey || e.altKey) return;
   sound.unlock();
   const c = e.code;
   if (!menu && (FLIP[c] || ['Space', 'ArrowDown', 'ArrowUp', 'Enter'].includes(c))) e.preventDefault();
   if (e.repeat) return;
   if (c === 'KeyF') return void fullscreen();
   if (c === 'KeyM') return toggleSound();
+  if (c === 'KeyI') return toggleInfo();
   if (c === 'KeyP' && menu === 'paused') return play();
   if (menu) return menuKey(e);
 
@@ -120,13 +167,19 @@ addEventListener('keyup', (e) => {
   if ((c === 'Space' || c === 'ArrowDown') && charging) { charging = false; physics.plunge(charge); charge = 0; }
 });
 addEventListener('blur', () => { if (!menu) openMenu('paused'); });
-addEventListener('resize', () => view.resize());
+addEventListener('resize', () => { if (menu !== 'loading') { view.resize(); watch.reset(); } });
 
 // ---- Loop -------------------------------------------------------------------
-let last = performance.now(), acc = 0;
+// Touch the page only when a value changes: every write makes the browser repaint.
+const shown = {};
+function show(id, text) { if (shown[id] !== text) { shown[id] = text; $(id).textContent = text; } }
+
+let last = 0, acc = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const real = Math.max(0, (now - last) / 1000); last = now;
+  const dt = Math.min(0.1, real);   // keeps full game speed down to 10 fps
+  watch.tick(real);
   if (!menu) {
     if (charging) {
       physics.pull = charge = Math.min(1, charge + dt / 1.1);
@@ -139,14 +192,31 @@ function frame(now) {
   }
   sound.update(physics.balls, !menu);
   view.update(dt, now / 1000);
-  $('score').textContent = game.score.toLocaleString('en-US');
-  $('ball').textContent = `${game.ball} / 3`;
-  $('mult').textContent = game.mult + 'x';
-  $('best').textContent = game.best.toLocaleString('en-US');
-  $('message').textContent = game.message || '';
+  show('score', game.score.toLocaleString('en-US'));
+  show('ball', `${game.ball} / 3`);
+  show('mult', game.mult + 'x');
+  show('best', game.best.toLocaleString('en-US'));
+  show('message', game.message || '');
+  if (info) showInfo();
 }
-labels(); openMenu('start');
-requestAnimationFrame(frame);
 
-// Handy from the console while tuning the layout.
-window.pinnin = { table, physics, view, game, sound };
+// Called by boot.js once everything is downloaded.
+export async function start() {
+  view = new Scene($('view'), table, physics);
+  const steps = [...artSteps(), ...view.buildSteps()];
+  const at = (f) => DOWNLOAD_SHARE + (1 - DOWNLOAD_SHARE) * f;
+  for (const [i, step] of steps.entries()) {
+    progress(at((i / steps.length) * 0.8), i < 4 ? 'Mixing rust' : 'Welding the table');
+    await breathe(); step();
+  }
+  $('title').append(titleArt('PinniN', COLORS));
+  game = new Game(physics, view, sound);
+  let tries = 0;
+  await applyQuality(async () => { progress(at(0.82 + 0.05 * tries++), 'Tuning graphics for this computer'); await breathe(); });
+  view.setupCamera(); view.update(0, 0);
+  progress(1); await breathe();
+  openMenu('start'); done(); $('play').focus({ preventScroll: true });
+  last = performance.now(); requestAnimationFrame(frame);
+  // Handy from the console while tuning the layout.
+  window.pinnin = { table, physics, view, game, sound, watch };
+}

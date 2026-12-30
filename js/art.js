@@ -38,7 +38,7 @@ function noise(seed, base = 4, octaves = 6) {
   for (const v of out) { if (v < lo) lo = v; if (v > hi) hi = v; }
   return out.map((v) => (v - lo) / (hi - lo));
 }
-const NA = noise(11), NB = noise(77, 3), NC = noise(5, 32, 4);
+let NA, NB, NC, GRIME, CHIPS;   // filled in by artSteps()
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const pixels = (fn) => {
   const [c, g] = canvas(N, N), im = g.createImageData(N, N);
@@ -48,11 +48,17 @@ const pixels = (fn) => {
 };
 
 // Alpha tiles laid over any painted canvas.
-const GRIME = pixels((i) => [14, 11, 8, 255 * 0.85 * smooth(0.42, 0.95, NA[i] * 0.6 + NB[i] * 0.55)]);
-const CHIPS = pixels((i) => {
+const makeGrime = () => pixels((i) => [14, 11, 8, 255 * 0.85 * smooth(0.42, 0.95, NA[i] * 0.6 + NB[i] * 0.55)]);
+const makeChips = () => pixels((i) => {
   const n = NB[i] * 0.55 + NC[i] * 0.45, a = smooth(0.66, 0.68, n), bare = smooth(0.71, 0.73, n);
   return [92 + bare * 40, 52 + bare * 78, 30 + bare * 98, 255 * a];
 });
+
+// The shared noise everything else is painted with, in slices so the loading bar can move.
+export const artSteps = () => [
+  () => { NA = noise(11); }, () => { NB = noise(77, 3); }, () => { NC = noise(5, 32, 4); },
+  () => { GRIME = makeGrime(); CHIPS = makeChips(); },
+];
 
 export function weather(g, w, h, { grime = 1, chips = 1, scratches = 40, scale = 1, seed = 3 } = {}) {
   const r = rng(seed);
@@ -312,6 +318,13 @@ export function wallArt(C) {
   g.lineCap = g.lineJoin = 'round';
   for (let i = 0; i < 9; i++) { g.strokeStyle = css([C.teal, C.blood, C.hazard, C.bone][i % 4], 0.75); g.lineWidth = 8 + r() * 10; let x = r() * W, y = 420 + r() * 380; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 10; k++) g.quadraticCurveTo(x + r() * 70, y + (r() - 0.5) * 240, (x += 28), y + (r() - 0.5) * 120); g.stroke(); }
   weather(g, W, H, { grime: 1, chips: 0.5, scratches: 60, scale: 1.6 });
+  return texture(c);
+}
+
+// Soft round shadow for machines that skip live shadows.
+export function blobArt() {
+  const [c, g] = canvas(64, 64), q = g.createRadialGradient(32, 32, 4, 32, 32, 31);
+  q.addColorStop(0, 'rgba(0,0,0,.75)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64);
   return texture(c);
 }
 

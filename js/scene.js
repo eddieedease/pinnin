@@ -7,7 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { BALL_R, COLORS as C, PLATFORM_Z } from './layout.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { playfieldArt, platformArt, plateArt, capArt, meshArt, wallArt, smokeArt, wornMetal, concrete, greaseMap, scoreArt, texture } from './art.js';
+import { playfieldArt, platformArt, plateArt, capArt, meshArt, wallArt, smokeArt, wornMetal, concrete, greaseMap, scoreArt, blobArt, texture } from './art.js';
 
 const V = (x, y, z = 0) => new THREE.Vector3(x, z, -y);   // table inches -> world
 const UP = new THREE.Vector3(0, 1, 0);
@@ -80,6 +80,20 @@ const Film = {
     }`,
 };
 
+// Quality levels, lowest first. The game picks one by timing real frames (see pickLevel).
+//   pixels: most pixels drawn per frame, the browser scales the picture up to the screen
+//   live:   shadows redrawn every frame; otherwise baked once, with a simple blob under the ball
+//   cheap:  plain matte shading instead of physically based metal
+//   filter: texture sharpness at shallow angles (costly on weak chips)
+//   alley:  the scenery around the table
+export const LEVELS = [
+  { name: 'Lowest', pixels: 0.4e6, samples: 0, shadow: 0, live: false, bump: false, accents: false, cheap: true, effects: false, filter: 1, alley: false },
+  { name: 'Low', pixels: 1.0e6, samples: 2, shadow: 1024, live: false, bump: false, accents: false, cheap: false, effects: false, filter: 2, alley: true },
+  { name: 'Medium', pixels: 2.1e6, samples: 2, shadow: 1024, live: true, bump: true, accents: true, cheap: false, effects: false, filter: 4, alley: true },
+  { name: 'High', pixels: 3.7e6, samples: 4, shadow: 2048, live: true, bump: true, accents: true, cheap: false, effects: true, filter: 8, alley: true },
+  { name: 'Ultra', pixels: 8.3e6, samples: 4, shadow: 2048, live: true, bump: true, accents: true, cheap: false, effects: true, filter: 8, alley: true },
+];
+
 export class Scene {
   constructor(canvas, table, physics) {
     this.table = table; this.physics = physics;
@@ -94,6 +108,24 @@ export class Scene {
     this.camera = new THREE.PerspectiveCamera(30, 1, 1, 400);
     this.cameraMode = 0; this.shake = 0; this.shift = 1; this.menuOpen = true; this.look = new THREE.Vector3();
     this.lights = {};    // id -> { mat, color, on, flash }
+    this.balls = []; this.popups = []; this.scoreMaps = {}; this.bolts = [];
+    this.level = LEVELS.length - 1;
+  }
+
+  // Building the table takes a moment, so it runs in slices between loading bar updates.
+  buildSteps() {
+    return [
+      () => this.buildMaterials(),
+      () => { this.buildEnvironment(); this.buildLighting(); },
+      () => this.buildCabinet(),
+      () => { this.buildWalls(); this.buildPlatform(); },
+      () => { for (const r of Object.values(this.table.rails)) this.buildRail(r); },
+      () => { this.buildToys(); this.buildInserts(); this.buildFlippers(); },
+      () => { const from = this.scene.children.length; this.buildAlley(); this.alley = this.scene.children.slice(from); this.buildBolts(); },
+    ];
+  }
+
+  buildMaterials() {
     const mat = (o, extra) => new THREE.MeshStandardMaterial({ ...wornMetal(o), side: THREE.DoubleSide, ...extra });
     // One worn-paint material per palette colour, shared across the table.
     this.paint = Object.fromEntries(['teal', 'blood', 'hazard', 'steel', 'olive', 'rust'].map((k, i) => [k, mat({ paint: C[k], shift: i, wear: k === 'rust' ? 0.62 : 0.43 })]));
@@ -102,30 +134,89 @@ export class Scene {
     this.wire = mat({ paint: 0x8d8a80, wear: 0.5, repeat: 1 / 5, shift: 5 }, { metalness: 0.9, roughness: 0.6 });
     this.steel = new THREE.MeshStandardMaterial({ color: 0xa8a294, metalness: 0.9, roughness: 0.38 });
     this.rubber = new THREE.MeshStandardMaterial({ color: 0x17140f, roughness: 0.85 });
-    this.bolts = [];
+  }
 
-    this.buildEnvironment();
-    this.buildLighting();
-    this.buildCabinet();
-    this.buildWalls();
-    this.buildPlatform();
-    for (const r of Object.values(table.rails)) this.buildRail(r);
-    this.buildToys();
-    this.buildInserts();
-    this.buildFlippers();
-    this.buildAlley();
-    this.buildBolts();
-    this.balls = [];
-    this.popups = []; this.scoreMaps = {};
+  // ---- Quality -------------------------------------------------------------
+  setLevel(i) {
+    const q = LEVELS[i], key = this.key;
+    this.level = i;
+    key.castShadow = q.shadow > 0;
+    key.shadow.mapSize.setScalar(q.shadow || 512); key.shadow.map?.dispose(); key.shadow.map = null;
+    this.renderer.shadowMap.autoUpdate = q.live; this.renderer.shadowMap.needsUpdate = true;
+    for (const b of this.balls) b.castShadow = q.live;
+    for (const l of this.accents) l.visible = q.accents;
+    this.hemi.intensity = q.accents ? 0.75 : q.cheap ? 1.9 : 1.25;   // make up for the lamps that are off
+    for (const o of this.alley) o.visible = q.alley;
+    for (const s of this.smoke) s.visible = q.accents;
+    this.scene.traverse((o) => {
+      if (!o.isMesh || o.userData.keep) return;
+      const full = (o.userData.full ||= o.material), list = [].concat(full);
+      for (const m of list) if (m.userData.bump || m.bumpMap) {
+        m.userData.bump ||= m.bumpMap;
+        const want = q.bump ? m.userData.bump : null;
+        if (m.bumpMap !== want) { m.bumpMap = want; m.needsUpdate = true; }
+      }
+      for (const m of list) if (m.map && m.map.anisotropy !== q.filter) { m.map.anisotropy = q.filter; m.map.needsUpdate = true; }
+      const use = list.map((m) => (q.cheap ? this.cheapMaterial(m) : m));
+      o.material = Array.isArray(full) ? use : use[0];
+    });
 
-    const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
-    this.composer = new EffectComposer(this.renderer, target);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(4, 4), 0.16, 0.5, 1));
-    this.composer.addPass(new OutputPass());
-    this.film = new ShaderPass(Film);
-    this.composer.addPass(this.film);
+    if (this.composer) { for (const p of this.composer.passes) p.dispose?.(); this.composer.dispose(); this.composer = null; }
+    if (q.samples) {
+      this.composer = new EffectComposer(this.renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: q.samples }));
+      this.composer.addPass(new RenderPass(this.scene, this.camera));
+      if (q.effects) this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(4, 4), 0.16, 0.5, 1));
+      this.composer.addPass(new OutputPass());
+      if (q.effects) this.composer.addPass(this.film ||= new ShaderPass(Film));
+    }
     this.resize();
+  }
+
+  cheapMaterial(m) {
+    if (!m.isMeshStandardMaterial) return m;
+    return (m.userData.cheap ||= new THREE.MeshLambertMaterial({
+      color: m.color, map: m.map, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity,
+      side: m.side, transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite,
+    }));
+  }
+
+  render(dt = 0) { if (this.composer) this.composer.render(dt); else this.renderer.render(this.scene, this.camera); }
+
+  gpuName() {
+    const gl = this.renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info');
+    return String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  }
+
+  // True when the browser draws on the processor because it is not using a graphics chip.
+  isSoftware() { return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(this.gpuName()); }
+
+  // Milliseconds one frame really takes. Reading a pixel back waits for the GPU to finish.
+  frameCost(frames = 4) {
+    const gl = this.renderer.getContext(), px = new Uint8Array(4), times = [];
+    const draw = () => { this.render(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); this.renderer.resetState(); };
+    draw(); draw();
+    for (let i = 0; i < frames; i++) { const t = performance.now(); draw(); times.push(performance.now() - t); }
+    return times.sort((a, b) => a - b)[frames >> 1];
+  }
+
+  // Start from a guess based on the graphics chip, then step down until a full-screen frame is quick enough.
+  async pickLevel(pause = async () => {}, budget = 11) {
+    const gpu = this.gpuName();
+    let i = LEVELS.length - 1;
+    if (this.isSoftware()) i = 0;
+    else if (/intel(?!.*\barc\b)|mali|adreno|powervr|videocore/i.test(gpu)) i = 2;
+    for (; ; i--) {
+      await pause();
+      this.setLevel(i);
+      if (i === 0) break;
+      // Time it at the size it would have in fullscreen, not at the current window size.
+      this.resize(Math.max(innerWidth, screen.width), Math.max(innerHeight, screen.height));
+      const cost = this.frameCost();
+      if (cost <= budget) break;
+      if (cost > budget * 4 && i > 1) i--;
+    }
+    this.resize();
+    return i;
   }
 
   add(geo, mat, { cast = false, receive = false, parent = this.scene } = {}) {
@@ -174,7 +265,8 @@ export class Scene {
   }
 
   buildLighting() {
-    this.scene.add(new THREE.HemisphereLight(0xc9c2a8, 0x3a2a1a, 0.75));
+    this.hemi = new THREE.HemisphereLight(0xc9c2a8, 0x3a2a1a, 0.75); this.scene.add(this.hemi);
+    this.accents = [];
     // Work lamp over the table.
     const key = this.key = new THREE.SpotLight(0xffe2b4, 8200, 0, 0.44, 0.75, 2);
     key.position.copy(V(-13, 18, 58)); key.target.position.copy(V(0.8, 23, 0));
@@ -182,7 +274,7 @@ export class Scene {
     key.shadow.camera.near = 30; key.shadow.camera.far = 85; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03;
     this.scene.add(key, key.target);
     for (const [col, x, y, z, i] of [[0xff8a2a, -14, 40, 16, 420], [0x9fc0a8, 18, 30, 18, 300], [0xffb060, -34, 58, 10, 1400], [0xd8401c, 40, 56, 4, 800]]) {
-      const l = new THREE.PointLight(col, i, 70, 1.9); l.position.copy(V(x, y, z)); this.scene.add(l);
+      const l = new THREE.PointLight(col, i, 70, 1.9); l.position.copy(V(x, y, z)); this.scene.add(l); this.accents.push(l);
     }
   }
 
@@ -426,7 +518,10 @@ export class Scene {
   }
 
   newBallMesh() {
-    const ball = this.add(new THREE.SphereGeometry(BALL_R, 40, 28), new THREE.MeshStandardMaterial({ color: 0xf4efe4, emissive: 0x2c2a26, metalness: 1, roughness: 0.1, envMapIntensity: 2.2 }), { cast: true });
+    const ball = this.add(new THREE.SphereGeometry(BALL_R, 40, 28), new THREE.MeshStandardMaterial({ color: 0xf4efe4, emissive: 0x2c2a26, metalness: 1, roughness: 0.1, envMapIntensity: 2.2 }), { cast: LEVELS[this.level].live });
+    ball.userData.keep = true;   // always shiny, it only covers a few pixels
+    this.blobMat ||= new THREE.MeshBasicMaterial({ map: blobArt(), transparent: true, depthWrite: false });
+    ball.blob = this.add(new THREE.PlaneGeometry(2, 2), this.blobMat); ball.blob.rotation.x = -Math.PI / 2; ball.blob.renderOrder = 2;
     // Faint motion smear, just enough to follow a fast ball.
     ball.trail = Array.from({ length: 8 }, (_, i) => this.add(new THREE.SphereGeometry(BALL_R * (0.85 - i * 0.06), 10, 8), new THREE.MeshBasicMaterial({ color: 0xcfc4a8, transparent: true, opacity: 0.1 * (1 - i / 8), depthWrite: false })));
     ball.hist = [];
@@ -478,10 +573,10 @@ export class Scene {
   flash(id, amount = 1) { const l = this.lights[id]; if (l) l.flash = amount; }
   pulseBumper(id) { this.bumperRings[id].t = 1; this.flash(id, 1.5); }
 
-  resize() {
-    const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio, 2);
+  resize(w = innerWidth, h = innerHeight) {
+    const pr = Math.min(devicePixelRatio, 2, Math.sqrt(LEVELS[this.level].pixels / (w * h)));
     this.renderer.setPixelRatio(pr); this.renderer.setSize(w, h, false);
-    this.composer.setPixelRatio(pr); this.composer.setSize(w, h);
+    if (this.composer) { this.composer.setPixelRatio(pr); this.composer.setSize(w, h); }
     this.camera.aspect = w / h;
     this.setupCamera();
   }
@@ -557,6 +652,8 @@ export class Scene {
     while (this.balls.length < P.balls.length) this.balls.push(this.newBallMesh());
     this.balls.forEach((m, i) => {
       const b = P.balls[i]; m.visible = !!b;
+      m.blob.visible = !!b && !LEVELS[this.level].live;
+      if (b) m.blob.position.copy(V(b.x + 0.18, b.y - 0.1, (b.layer && !b.rail ? PLATFORM_Z : 0) + 0.06));
       if (!b) { m.hist.length = 0; m.trail.forEach((t) => (t.visible = false)); return; }
       m.position.copy(V(b.x, b.y, b.z + BALL_R));
       if (m.hist[0] && m.hist[0].distanceTo(m.position) > 4) m.hist.length = 0;
@@ -575,7 +672,7 @@ export class Scene {
     this.spring.position.copy(V(10.75, tip - 0.4, 0.55)); this.spring.scale.z = tip - 0.4 - tail;
     this.fans.forEach((f, i) => { f.rotation.z -= dt * (i ? 1.1 : 2.6); });
     this.smoke.forEach((s, i) => { const u = (time * 0.025 + i / 8) % 1; s.position.y = -36 + u * 34; s.material.opacity = 0.13 * Math.sin(u * Math.PI); s.material.rotation = i + time * 0.03; });
-    this.film.uniforms.time.value = time;
+    if (this.film) this.film.uniforms.time.value = time;
     this.updatePopups(dt);
     // The work lamp has a bad connection.
     const dip = Math.sin(time * 0.7) > 0.985 ? 0.72 + 0.28 * Math.sin(time * 60) : 1;
@@ -586,6 +683,7 @@ export class Scene {
       // Filament bulbs: they warm up and fade instead of switching instantly.
       l.level += ((on ? 1 : 0) - l.level) * Math.min(1, dt * 14);
       l.mat.emissiveIntensity = 0.04 + l.level * 0.75 + l.flash * 1.6;
+      if (l.mat.userData.cheap) l.mat.userData.cheap.emissiveIntensity = l.mat.emissiveIntensity;
     }
 
     const cam = this.camera;
@@ -597,6 +695,6 @@ export class Scene {
     this.shake = Math.max(0, this.shake - dt * 3);
     cam.position.x += Math.sin(time * 70) * 0.35 * this.shake;
     cam.lookAt(this.look);
-    this.composer.render(dt);
+    this.render(dt);
   }
 }

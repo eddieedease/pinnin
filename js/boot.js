@@ -1,0 +1,46 @@
+// Downloads every module with a progress bar, then starts the game.
+import { progress, fail } from './loader.js';
+
+// File sizes in KB weight the bar. "npm test" checks that this list is complete.
+export const FILES = {
+  'js/art.js': 22,
+  'js/game.js': 5,
+  'js/layout.js': 8,
+  'js/main.js': 10,
+  'js/physics.js': 13,
+  'js/rail.js': 3,
+  'js/scene.js': 43,
+  'js/sound.js': 9,
+  'vendor/three/addons/postprocessing/EffectComposer.js': 9,
+  'vendor/three/addons/postprocessing/MaskPass.js': 5,
+  'vendor/three/addons/postprocessing/OutputPass.js': 4,
+  'vendor/three/addons/postprocessing/Pass.js': 4,
+  'vendor/three/addons/postprocessing/RenderPass.js': 4,
+  'vendor/three/addons/postprocessing/ShaderPass.js': 3,
+  'vendor/three/addons/postprocessing/UnrealBloomPass.js': 15,
+  'vendor/three/addons/shaders/CopyShader.js': 1,
+  'vendor/three/addons/shaders/LuminosityHighPassShader.js': 1,
+  'vendor/three/addons/shaders/OutputShader.js': 2,
+  'vendor/three/addons/utils/BufferGeometryUtils.js': 41,
+  'vendor/three/three.core.js': 1466,
+  'vendor/three/three.module.js': 659,
+};
+export const DOWNLOAD_SHARE = 0.45;   // the rest of the bar is for building the table
+
+async function boot() {
+  const total = Object.values(FILES).reduce((a, b) => a + b, 0);
+  let got = 0;
+  progress(0, 'Downloading');
+  if (document.createElement('link').relList?.supports?.('modulepreload')) {
+    await Promise.all(Object.entries(FILES).map(([file, kb]) => new Promise((next) => {
+      const link = document.createElement('link');
+      link.rel = 'modulepreload'; link.href = file;
+      // A failed preload is not fatal here: the import below retries it and reports the error.
+      link.onload = link.onerror = () => { got += kb; progress((got / total) * DOWNLOAD_SHARE); next(); };
+      document.head.append(link);
+    })));
+  }
+  const { start } = await import('./main.js');
+  await start();
+}
+if (typeof document !== 'undefined') boot().catch(fail);

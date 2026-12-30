@@ -25,6 +25,8 @@ then go to http://localhost:8123. There is no build step.
 | P / M / F / H | Pause, sound, fullscreen, help panel |
 | I | Frame rate, quality level and graphics chip |
 
+On a touch screen: tap or hold the left or right half for the flippers, pull down and let go to plunge, swipe up to nudge. On iPhone, add the page to the home screen to play without browser bars.
+
 ## Graphics quality
 
 While loading, the game times a few full-screen frames and picks one of five quality levels. It drops a level during play if the frame rate stays low. The menu can fix a level by hand.
@@ -38,8 +40,8 @@ While loading, the game times a few full-screen frames and picks one of five qua
   - `rules.js`, `voice.js`: scoring and sounds
 - `js/physics.js`, `js/rail.js`, `js/kit.js`: ball, flipper and rail physics, no rendering
 - `js/scene.js`: shared three.js engine (camera, lamps, popups, quality levels)
-- `js/game.js`, `js/sound.js`, `js/main.js`: shared rules, sound engine, menu and controls
+- `js/game.js`, `js/sound.js`, `js/main.js`, `js/touch.js`: shared rules, sound engine, menu, keyboard and touch controls
 - `js/boot.js`, `js/loader.js`: preloader (add new modules to the list in `boot.js`)
-- `img/`: pictures for the table picker
+- `img/`, `manifest.webmanifest`: table pictures, and the icon for phone home screens
 
 `npm test` simulates hundreds of shots to check that every ramp and target can still be hit.

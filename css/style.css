@@ -69,6 +69,16 @@ body[data-menu] #menu { display: flex; }
 #menu #cards button:focus { border-bottom-color: var(--blood); }
 .hint { margin-top: min(1.4em, 2vh); font-size: 15px; color: var(--dim); line-height: 1.9; }
 
+/* Touch screens */
+#touchBar { display: none; position: fixed; top: calc(8px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); z-index: 3; gap: 8px; }
+[data-touch]:not([data-menu]):not([data-loading]) #touchBar { display: flex; }
+#touchBar button { width: 46px; height: 46px; padding: 11px; border: 0; background: rgb(var(--bg) / .7); }
+#touchBar svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--bone); stroke-width: 2.6; }
+.touchHint, [data-touch] .keyHint, [data-touch] #help { display: none; }
+[data-touch] .touchHint { display: block; max-width: 32em; line-height: 1.5; }
+[data-touch], [data-touch] #view { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+[data-touch] #menu { touch-action: pan-y; }
+
 #loader { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgb(var(--bg)); }
 .loadTitle { font: 400 clamp(64px, 11vw, 190px)/1 var(--display); color: var(--hazard); transform: rotate(-3deg); }
 #loadBox { width: min(72vw, 620px); height: 26px; margin: 3.5vh 0 1.2em; border: 4px solid var(--panel); background: var(--panel); overflow: hidden; }
@@ -79,7 +89,28 @@ body[data-loading] .hud, body[data-loading="failed"] #loadBox { display: none; }
 
 @media (max-width: 900px), (max-aspect-ratio: 1/1) {
   #help, dl div:last-child, .brand { display: none; }
-  .hud.left { top: 8px; left: 12px; width: calc(100% - 24px); display: flex; gap: 1.2em; align-items: baseline; }
+  body:not([data-menu]):not([data-loading]) .hud.left { display: flex; }
+  .hud.left { top: 8px; left: 12px; width: calc(100% - 24px); gap: 1.2em; align-items: baseline; }
   .score { margin: 0; font-size: 28px; } dd { font-size: 16px; } .message { margin: 0; min-height: 0; font-size: 17px; }
   #menu { width: 100%; padding: 0 8vw; background: rgb(var(--bg) / .72); }
+}
+
+/* Phones: room for thumbs, and the score bar clear of the buttons */
+[data-touch] #menu > button { min-height: 46px; font-size: 20px; }
+[data-touch] #menu { padding-left: max(8vw, env(safe-area-inset-left)); padding-right: max(8vw, env(safe-area-inset-right)); }
+[data-menu="tables"] .hint { display: none; }
+body[data-touch]:not([data-menu]):not([data-loading]) .hud.left { display: grid; }
+[data-touch] .hud.left { top: calc(8px + env(safe-area-inset-top)); left: calc(8px + env(safe-area-inset-left)); right: auto; width: auto; max-width: calc(100% - 132px); grid-template-columns: auto auto; gap: 0 1.2em; align-items: end; padding: .4em .7em; }
+[data-touch] .hud .brand, [data-touch] .hud dl div:last-child { display: none; }
+[data-touch] .hud .score { margin: 0; font-size: 28px; }
+[data-touch] .hud dl { gap: 1em; white-space: nowrap; }
+[data-touch] .hud dl div { display: flex; gap: .35em; align-items: baseline; }
+[data-touch] .hud dt { font-size: 12px; } [data-touch] .hud dd { font-size: 16px; }
+[data-touch] .hud .message { grid-column: 1 / -1; margin: .1em 0 0; min-height: 1.15em; font-size: 16px; }
+@media (max-height: 500px) {
+  [data-touch] #menu > button { min-height: 34px; font-size: 17px; margin-bottom: 5px; padding-block: 0; }
+  [data-touch] #title { width: 46vh; } [data-touch] .place { font-size: 15px; margin-bottom: 6px; }
+  [data-touch] #menuTitle { font-size: 20px; } [data-touch] #menuNote { margin-bottom: 6px; }
+  [data-touch] .touchHint { margin-top: 4px; max-width: none; font-size: 13px; }
+  [data-menu="tables"] #title { display: none; } #cards img { height: 38vh; }
 }

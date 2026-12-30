@@ -2,7 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0b0906">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="img/icon-192.png">
+  <link rel="apple-touch-icon" href="img/icon-192.png">
   <title>PinniN</title>
   <link rel="stylesheet" href="css/style.css">
   <script type="importmap">
@@ -48,6 +55,11 @@
     <ul class="shots" id="shots"></ul>
   </section>
 
+  <nav id="touchBar">
+    <button id="touchFull" type="button" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    <button id="touchPause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  </nav>
+
   <main id="menu">
     <h1 id="title" aria-label="PinniN"></h1>
     <p class="place" id="place"></p>
@@ -61,7 +73,8 @@
     <button id="quit" type="button" hidden>Quit to start</button>
     <div id="cards"></div>
     <button id="back" type="button">Back</button>
-    <p class="hint"><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd> to choose. In play: <kbd>←</kbd> <kbd>→</kbd> flippers, <kbd>Space</kbd> plunger.</p>
+    <p class="hint touchHint">Tap or hold the left or right side of the screen for the flippers. Pull down and let go to plunge. Swipe up to nudge.</p>
+    <p class="hint keyHint"><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd> to choose. In play: <kbd>←</kbd> <kbd>→</kbd> flippers, <kbd>Space</kbd> plunger.</p>
   </main>
   <script type="module" src="js/boot.js"></script>
 </body>

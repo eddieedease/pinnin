@@ -3,6 +3,7 @@ import { Physics, DT } from './physics.js';
 import { createRenderer, LEVELS } from './scene.js';
 import { Game } from './game.js';
 import { Sound } from './sound.js';
+import { touchControls } from './touch.js';
 import { progress, breathe, done, fail, begin } from './loader.js';
 import { DOWNLOAD_SHARE } from './boot.js';
 
@@ -44,7 +45,6 @@ async function showTable(def, report) {
   let tries = 0;
   await applyQuality(async () => { report(0.82 + 0.05 * tries++, 'Tuning graphics for this computer'); await breathe(); });
   view.setupCamera(); view.update(0, 0);
-  store.set('edpin-table', def.id);
   document.title = `PinniN // ${def.name}`;
   $('place').textContent = def.name; $('title').replaceChildren(s.title);
   $('shots').replaceChildren(...def.shots.map(([color, text]) => Object.assign(document.createElement('li'), { className: color, textContent: text })));
@@ -53,6 +53,7 @@ async function showTable(def, report) {
 }
 
 async function chooseTable(def) {
+  store.set('edpin-table', def.id);
   if (def === table) return openMenu('start');
   menu = 'loading'; release(); view.menuOpen = true;
   document.body.dataset.table = def.id; begin(def.loading[0]); await breathe();
@@ -151,14 +152,19 @@ function play() {
   if (menu !== 'paused') { release(); game.start(); sound.play('start'); }
   closeMenu();
 }
+// iPads and older Safari use the webkit names. iPhones have neither: there the home screen icon is the way.
+const page = document.documentElement, isFull = () => document.fullscreenElement || document.webkitFullscreenElement;
+const goFull = page.requestFullscreen || page.webkitRequestFullscreen;
+const installed = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
 async function fullscreen() {
+  if (!goFull) { if (menu) $('menuNote').textContent = 'For fullscreen on this phone: tap Share, then Add to Home Screen, and start PinniN from there.'; return; }
   try {
-    if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen();
+    if (isFull()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else await goFull.call(page, { navigationUI: 'hide' });
   } catch { $('menuNote').textContent = 'This browser window does not allow fullscreen'; }
 }
 function toggleSound() { sound.toggle(); labels(); if (!menu) game.say(sound.muted ? 'Sound off' : 'Sound on'); }
 function labels() {
-  $('full').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+  $('full').textContent = isFull() ? 'Exit fullscreen' : 'Fullscreen';
   $('graphics').textContent = quality < 0 ? `Graphics: auto (${LEVELS[view.level].name.toLowerCase()})` : `Graphics: ${LEVELS[quality].name.toLowerCase()}`;
   $('sound').textContent = sound.muted ? 'Sound: off' : 'Sound: on';
 }
@@ -170,16 +176,31 @@ $('sound').onclick = toggleSound;
 $('graphics').onclick = cycleQuality;
 $('quit').onclick = () => { game.quit(); openMenu('start'); };
 document.addEventListener('fullscreenchange', labels);
+document.addEventListener('webkitfullscreenchange', labels);
+$('full').hidden = !goFull && installed; $('touchFull').hidden = !goFull;
+$('touchPause').onclick = () => { if (!menu) openMenu('paused'); };
+$('touchFull').onclick = () => fullscreen();
 
 // ---- Controls ---------------------------------------------------------------
 function release() {
-  held.clear(); charging = false; charge = physics.pull = 0;
+  held.clear(); touch.clear(); charging = false; charge = physics.pull = 0;
   physics.setFlippers('left', false); physics.setFlippers('right', false);
 }
 function nudge(dx, dy) {
   if (nudgeWait > 0) return;
   nudgeWait = 0.35; physics.nudge(dx, dy); view.shake = 0.6; sound.play('nudge');
 }
+function flip(side, on) { physics.setFlippers(side, on); sound.play(on ? 'flipUp' : 'flipDown'); }
+function pull(power) {
+  physics.pull = power; physics.fireV = 0;
+  const n = Math.floor(power * 12); if (n > notch) sound.play('ratchet'); notch = n;
+}
+const touch = touchControls({
+  playing: () => !menu, waiting: () => !!physics.ballInLane(), flip, pull, plunge: (power) => physics.plunge(power),
+  nudge: (dx) => nudge(Math.max(-9, Math.min(9, dx / 6)), 8),
+});
+if (matchMedia('(pointer: coarse)').matches) document.body.dataset.touch = '';
+
 function menuKey(e) {
   const buttons = [...document.querySelectorAll('#menu button')].filter((b) => b.offsetParent), at = buttons.indexOf(document.activeElement);
   const move = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.code];
@@ -188,7 +209,7 @@ function menuKey(e) {
   else if (at < 0 && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); play(); }
 }
 
-addEventListener('pointerdown', () => sound.unlock());
+for (const kind of ['pointerdown', 'pointerup', 'click']) addEventListener(kind, () => sound.unlock());   // phones only accept the last two
 addEventListener('keydown', (e) => {
   if (menu === 'loading' || e.ctrlKey || e.metaKey || e.altKey) return;
   sound.unlock();
@@ -221,6 +242,7 @@ addEventListener('keyup', (e) => {
   if ((c === 'Space' || c === 'ArrowDown') && charging) { charging = false; physics.plunge(charge); charge = 0; }
 });
 addEventListener('blur', () => { if (!menu) openMenu('paused'); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && !menu) openMenu('paused'); });
 addEventListener('resize', () => { if (menu !== 'loading') { view.resize(); watch.reset(); } });
 
 // ---- Loop -------------------------------------------------------------------

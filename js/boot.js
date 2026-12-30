@@ -20,6 +20,7 @@ export const FILES = {
   'js/rust/scene.js': 21,
   'js/rust/voice.js': 4,
   'js/scene.js': 24,
+  'js/touch.js': 3,
   'js/sound.js': 5,
   'js/tables.js': 2,
   'vendor/three/addons/postprocessing/EffectComposer.js': 9,
@@ -41,7 +42,7 @@ export const DOWNLOAD_SHARE = 0.45;   // the rest of the bar is for building the
 async function boot() {
   const total = Object.values(FILES).reduce((a, b) => a + b, 0);
   let got = 0;
-  try { document.body.dataset.table = localStorage.getItem('edpin-table') || 'rust'; } catch { /* private mode */ }
+  try { document.body.dataset.table = localStorage.getItem('edpin-table') || 'pool'; } catch { /* private mode */ }
   progress(0, 'Downloading');
   if (document.createElement('link').relList?.supports?.('modulepreload')) {
     await Promise.all(Object.entries(FILES).map(([file, kb]) => new Promise((next) => {

@@ -47,5 +47,7 @@ export class MiniScene extends Scene {
 
   // The whole table is always in view, with a gentle sway instead of a nodding head.
   setupHead() { this.fitCamera(); }
+  setupClose() { this.fitCamera(); }
+  updateClose(dt, time) { this.updateHead(dt, time); }
   updateHead(dt, time) { this.camera.position.copy(this.home); this.camera.position.x += Math.sin(time * 0.4) * 0.8; }
 }

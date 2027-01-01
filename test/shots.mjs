@@ -227,7 +227,9 @@ if (part === 'story') {
     const end = g.end.bind(g); g.end = () => { end(); tally(done, g.ending.name); };
     const finish = g.finish.bind(g); g.finish = (kind) => { finish(kind); tally(done, `page ${g.chapter + 1} ${kind ? 'gentle' : 'bold'}`); };
   } else if (rust) {
+    const car = g.view; for (const k of ['part', 'car', 'getaway']) { const was = view.onEvent; view.onEvent = (n, ...a) => { was?.(n, ...a); if (n === k) tally(done, k); }; } void car;
     const take = g.take.bind(g); g.take = (j) => { take(j); tally(done, 'start ' + j.id); };
+    const mag = g.magnet.bind(g); g.magnet = (b) => { mag(b); tally(done, 'magnet'); };
     const step = g.progress.bind(g); g.progress = () => { const j = g.job; step(); if (!g.job) tally(done, 'done ' + j.id); };
   } else if (city) {
     const build = g.build.bind(g); g.build = (i, why) => { const was = g.festival; build(i, why); tally(done, rules.DISTRICTS[i].id); if (why) tally(done, why); if (g.festival && !was) tally(done, 'festival'); };
@@ -250,6 +252,7 @@ if (part === 'story') {
         if (!b.rail && dx > f.len * 0.4 && dx < f.len && b.y - f.y < 0.6 && b.y - f.y > -2.2 && rnd() < 0.03) { p.setFlippers(side, true); hold[side] = 0.15; }
       }
     }
+    if (rust && g.claw) { const c = g.claw, want = [-6, -2, 2, 6].find((x, i) => !g.parts.has(['wheels', 'engine', 'armour', 'nitro'][i])) ?? 0; for (const side of ['left', 'right']) { const go = Math.abs(want - c.x) > 0.9 && (side === 'right') === want > c.x; p.setFlippers(side, go); hold[side] = go ? 0.01 : 0; } if (c.lift === 1 && Math.abs(want - c.x) < 0.9) { p.setFlippers('left', true); p.setFlippers('right', true); hold.left = hold.right = 0.1; g.flip('left'); tally(done, 'claw'); } }
     if (paint) { if (g.aim && rnd() < 0.0015) g.flip('left'); if ((t / DT | 0) % 1000 === 0) (done.cover ||= []).push(Math.round(g.cover * 100)); }
     if (g.board && rnd() < 0.001) g.flip(rnd() < 0.5 ? 'left' : 'right');
     p.step(); g.update(DT);
@@ -351,6 +354,16 @@ if (part === 'rules') {
     solve.heist(); check(g.loot > 120000 && g.open.length === 4, `the heist pays ${g.loot} and the board is fresh`);
     g.lost(); check(g.loot === 0, 'losing the ball loses the loot');
     g.take(rules.JOBS[0]); g.pending = 0; for (let t = 0; t < 61; t += 0.1) g.update(0.1); check(!g.job, 'jobs run out of time');
+    const press = (l, r) => { g.p.setFlippers('left', l); g.p.setFlippers('right', r); }, hang = () => { g.pending = 0; g.multiball = false; g.rest = 0; g.ballA.held = 0; g.update(DT); };
+    hang(); check(!g.p.movers[0].down, 'between jobs the magnet hangs low');
+    for (const [i, x] of [-6, -2, 2, 6].entries()) {
+      hang(); g.do('mover', 'magnet', 3); check(!g.claw && g.charge === 3, 'three hits charge the magnet'); g.do('mover', 'magnet'); check(g.claw && g.ballA.held > 50, 'the next one picks up the ball');
+      for (let t = 0; t < 8 && Math.abs(g.claw.x - x) > 0.6; t += DT) { press(g.claw.x > x, g.claw.x < x); g.update(DT); }
+      press(true, true); g.flip('left'); press(false, false); check(!g.claw && g.parts.size === i + 1, `part ${i + 1} is on the car`);
+    }
+    g.loot = 5000; g.pending = 0; g.multiball = false; g.lost(); check(g.loot === 5000 && !g.parts.size, 'the getaway car saves the loot once'); g.lost(); check(g.loot === 0, 'and only once');
+    hang(); g.p.step(); g.do('mover', 'magnet', 4); for (let t = 0; t < 10; t += DT) g.update(DT); check(!g.claw && g.ballA.held < 1, 'the crane lets go by itself');
+    for (let t = 0; t < 3; t += DT) g.p.step(); check(g.ballA.z < 0.1 || g.p.balls.every((b) => b.z < 7), 'a dropped ball lands on the table');
   }
   if (tableId === 'pool') {
     const g = make(), balls = g.extra;

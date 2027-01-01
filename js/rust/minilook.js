@@ -10,24 +10,24 @@ import { capArt, concrete, plateArt, weather } from './art.js';
 function floorArt() {
   const S = 60, W = 17.2, H = 25.9, [c, g] = canvas(W * S, H * S); g.scale(S, S); g.translate(W / 2, 0);
   const y = (v) => H - v;
-  g.fillStyle = '#3c3a34'; g.fillRect(-W / 2, 0, W, H);
+  g.fillStyle = '#17414a'; g.fillRect(-W / 2, 0, W, H);
   g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 0.06; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(i * 3.4, 0); g.lineTo(i * 3.4, H); g.stroke(); } for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(-W / 2, i * 4.6); g.lineTo(W / 2, i * 4.6); g.stroke(); }
   // The door: rings of steel, a hazard band and engraved ticks.
   const disc = (r, fill) => { g.fillStyle = fill; g.beginPath(); g.arc(0, y(16), r, 0, 7); g.fill(); };
   disc(6.6, '#17140f'); disc(6.4, css(C.hazard)); g.fillStyle = '#17140f'; for (let i = 0; i < 40; i += 2) { g.beginPath(); g.arc(0, y(16), 6.4, (i / 40) * 6.283, ((i + 1) / 40) * 6.283); g.arc(0, y(16), 5.7, ((i + 1.5) / 40) * 6.283, ((i + 0.5) / 40) * 6.283, true); g.fill(); }
-  disc(5.7, '#6d7275'); disc(5.5, '#565a5b'); disc(3.9, '#2b2925'); disc(3.7, '#4a4a46'); disc(2.4, '#2b2925'); disc(2.2, css(C.blood));
+  disc(5.7, '#f3e4c3'); disc(5.5, '#e8622a'); disc(3.9, '#0c1f25'); disc(3.7, '#f79a35'); disc(2.4, '#0c1f25'); disc(2.2, css(C.blood));
   g.strokeStyle = '#cfc4a8'; g.lineWidth = 0.07; for (let i = 0; i < 60; i++) { const a = (i / 60) * 6.283, r = i % 5 ? 5.2 : 4.95; g.beginPath(); g.moveTo(Math.cos(a) * r, y(16) + Math.sin(a) * r); g.lineTo(Math.cos(a) * 5.42, y(16) + Math.sin(a) * 5.42); g.stroke(); }
   g.fillStyle = css(C.hazard); g.font = '1.15px "Anton", Impact, "Haettenschweiler", "Arial Narrow Bold", sans-serif'; g.textAlign = 'center'; g.fillText('THE VAULT', 0, y(8.1));
-  g.setTransform(1, 0, 0, 1, 0, 0); weather(g, c.width, c.height, { grime: 1, chips: 0.8, scratches: 70, seed: 21 });
+  g.setTransform(1, 0, 0, 1, 0, 0); weather(g, c.width, c.height, { grime: 0.18, chips: 0.25, scratches: 70, seed: 21 });
   return texture(c);
 }
 
 export class VaultScene extends MiniScene {
   build() {
     const P = this.paint, T = this.table;
-    this.scene.background = new THREE.Color(0x0b0906);
-    this.light(0xffe2b4, 5200, 0xc9c2a8, 0x3a2a1a);
-    this.cabinet({ map: floorArt(), lid: P.steel, trim: this.steel, flipper: new THREE.MeshStandardMaterial({ color: 0x8e2417, roughness: 0.75 }), cap: P.hazard });
+    this.scene.background = new THREE.Color(0x5a2c1c);
+    this.light(0xffe4c4, 5200, 0xd6e4ee, 0x8a5a3c);
+    this.cabinet({ map: floorArt(), lid: P.steel, trim: this.steel, flipper: this.rubber, cap: P.hazard });
 
     // The dial: a heavy ring with bolts, turned by the physics.
     const r = this.physics.rings[0], open = r.gap / 2 + 0.03, ring = new THREE.Shape();
@@ -56,7 +56,7 @@ export class VaultScene extends MiniScene {
     for (const [cx, cy, layers] of [[-13.2, 18, 4], [13.4, 13, 5], [-12.8, 6, 3], [13, 22, 3], [12.6, 4, 2]]) for (let k = 0; k < layers; k++) for (let i = 0; i < layers - k; i++) bar(cx + (k % 2) * 0.15, cy + (i - (layers - k - 1) / 2) * 1.35, -2 + k * 0.62, Math.PI / 2 + 0.12 * (cx > 0 ? -1 : 1));
     this.add(mergeGeometries(bars), gold, { cast: true, receive: true });
     const slab = texture(concrete().map, { repeat: 4 });
-    const ground = this.add(new THREE.PlaneGeometry(160, 120), new THREE.MeshStandardMaterial({ map: slab, color: 0x8a7a68, roughness: 0.95, envMapIntensity: 0.3 }), { receive: true }); ground.rotation.x = -Math.PI / 2; ground.position.copy(V(0, 14, -2.05));
+    const ground = this.add(new THREE.PlaneGeometry(160, 120), new THREE.MeshStandardMaterial({ map: slab, color: 0xb9764c, roughness: 0.95, envMapIntensity: 0.3 }), { receive: true }); ground.rotation.x = -Math.PI / 2; ground.position.copy(V(0, 14, -2.05));
     const sign = this.add(new THREE.PlaneGeometry(6.4, 1.5), new THREE.MeshStandardMaterial({ map: plateArt('NO WITNESSES', { bg: C.hazard, stripes: true }), roughness: 0.7 })); sign.rotation.x = -Math.PI / 2; sign.position.copy(V(0, 25.75, 1.44)); sign.scale.setScalar(0.8);
     this.bolt(-9, 26, 1.5, 0.24); this.bolt(9, 26, 1.5, 0.24); this.bolt(-9, -0.4, 1.5, 0.24); this.bolt(9, -0.4, 1.5, 0.24); this.bolt(-9, 13, 1.5, 0.24); this.bolt(9, 13, 1.5, 0.24); this.buildBolts();
   }

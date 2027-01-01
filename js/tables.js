@@ -76,6 +76,6 @@ export const TABLES = [
     bestKey: 'edpin-best', build: rustTable, Scene: RustScene, Rules: RustGame, voice: rustVoice, tune: rustTune, mini: { build: rustMini, Scene: VaultScene, Rules: VaultGame }, title: (text) => rustTitle(text, RUST), prepare: artSteps,
     loading: ['Mixing rust', 'Welding the table'],
     shots: [['teal', 'Data Stream ramp returns to the left flipper'], ['blood', 'Skyway ramp climbs to The Grid'],
-      ['olive', 'Break the ICE to reach the lift and its job board'], ['hazard', 'Overclock exit on The Grid starts multiball']],
+      ['olive', 'Break the ICE to reach the lift and its job board'], ['hazard', 'Overclock exit on The Grid starts multiball'], ['blood', 'Hit the crane magnet three times, then build a getaway car']],
   },
 ];

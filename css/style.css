@@ -1,5 +1,5 @@
-:root, [data-table="rust"] { --bone: #d8cdb0; --dim: #a39880; --hazard: #dba526; --blood: #c2452f; --teal: #6fa39b; --olive: #a3ad62; --ink: #14100c;
-  --bg: 11 9 6; --panel: #2c271f; --panel-hover: #3b352b; --edge: #57503f; --stripe: #17130f;
+:root, [data-table="rust"] { --bone: #f6e9cb; --dim: #a9b9b4; --hazard: #f6ae2a; --blood: #e2502c; --teal: #4fb0b2; --olive: #b9c56a; --ink: #0c1f25;
+  --bg: 13 34 40; --panel: #1c4a54; --panel-hover: #27606b; --edge: #e2502c; --stripe: #0c1f25;
   --display: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif; --body: "Bahnschrift SemiCondensed", Bahnschrift, "Arial Narrow", sans-serif; --script: var(--display); }
 [data-table="pool"] { --bone: #fffaf0; --dim: #b9cdf0; --hazard: #ff5c9e; --blood: #ffc531; --teal: #8fdcea; --olive: #ffb09f; --ink: #14296b;
   --bg: 18 42 118; --panel: #2450ad; --panel-hover: #2f62c9; --edge: #8fdcea; --stripe: #fffaf0;
@@ -94,7 +94,7 @@ body[data-menu] #menu { display: flex; }
 #mission li.hot { color: var(--hazard); font-weight: 700; } #mission li.hot::before { border-color: var(--hazard); background: var(--hazard); }
 #missionBar { height: 8px; margin: 0 0 .6em; background: var(--panel, #2c271f); } #missionBar i { display: block; height: 100%; background: var(--hazard); transform-origin: left; }
 #missionNote { margin-top: .4em; font-size: 14px; color: var(--dim); }
-[data-table="rust"] #mission { padding: .7em .8em; background: rgb(20 16 12 / .8); border-left: 6px solid var(--hazard); }
+[data-table="rust"] #mission { padding: .7em .8em; background: rgb(13 34 40 / .88); border-left: 6px solid var(--hazard); }
 [data-table="rust"] #mission h2 { font-weight: 400; font-size: clamp(18px, 1.5vw, 26px); }
 [data-table="pool"] .message, [data-table="book"] .message { min-height: 2.3em; }
 
@@ -175,3 +175,8 @@ body[data-touch]:not([data-menu]):not([data-loading]) .hud.left { display: grid;
 @media (max-aspect-ratio: 1/1) { [data-menu="tables"] #cards { flex-direction: column; } #menu #cards button { width: 100%; } #cards strong { inset: auto auto 0 0; } }
 /* These display fonts are heavy already: no fake bold on top */
 :is(:root, [data-table="rust"], [data-table="paint"]) { font-synthesis: none; } :is([data-table="pool"], [data-table="book"], [data-table="city"]) { font-synthesis: weight style; }
+
+/* Rust District: panels over the bright yard */
+[data-table="rust"] .hud { padding: 1em 1.2em; background: rgb(var(--bg) / .86); border-left: 7px solid var(--hazard); text-shadow: none; }
+[data-table="rust"] .hud.right { border-left: 0; border-right: 7px solid var(--teal); }
+[data-table="rust"] .hud ul:last-child { margin-bottom: 0; } [data-table="rust"] .hud #mission { background: none; border: 0; padding: 0; }

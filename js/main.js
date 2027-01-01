@@ -45,7 +45,7 @@ async function showTable(def, report) {
   sound.use(def.voice, def.tune); view.enter();
   let tries = 0;
   await applyQuality(async () => { report(0.82 + 0.05 * tries++, 'Tuning graphics for this computer'); await breathe(); });
-  view.cameraMode = Number(store.get('edpin-camera')) % 3 || 0;
+  view.cameraMode = Number(store.get('edpin-camera')) % 4 || 0;
   view.setupCamera(); view.update(0, 0);
   document.title = `PinniN // ${def.name}`;
   $('place').textContent = def.name; $('title').replaceChildren(s.title);

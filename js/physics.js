@@ -172,6 +172,7 @@ export class Physics {
   }
 
   stepHeld(b, dt) {
+    if (b.carried) return;   // something else is moving this ball
     b.held -= dt;
     b.z = Math.max(-0.6, b.z - 4 * dt);
     b.x += (this.table.scoop.x - b.x) * 10 * dt;

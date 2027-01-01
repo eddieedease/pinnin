@@ -63,7 +63,7 @@ export function weather(g, w, h, { grime = 1, chips = 1, scratches = 40, scale =
 }
 
 // Painted steel that has chipped down to rust and bare metal. Returns material maps.
-export function wornMetal({ paint = 0x6d7275, wear = 0.42, stripes = 0, repeat = 1 / 9, shift = 0 }) {
+export function wornMetal({ paint = 0x6d7275, wear = 0.42, stripes = 0, repeat = 1 / 9, shift = 0, dirt = 1 }) {
   const P = [paint >> 16, (paint >> 8) & 255, paint & 255];
   const at = (T, x, y) => T[(((y + shift * 91) % N) * N) + ((x + shift * 53) % N)];
   const orm = canvas(N, N), bump = canvas(N, N), oi = orm[1].createImageData(N, N), bi = bump[1].createImageData(N, N);
@@ -74,7 +74,7 @@ export function wornMetal({ paint = 0x6d7275, wear = 0.42, stripes = 0, repeat =
     const rustA = 1 - paintA - bare;
     let base = P;
     if (stripes && ((x + y) / (N / stripes)) % 1 < 0.5) base = [24, 22, 20];
-    const shade = (0.62 + 0.5 * m) * (0.9 + 0.2 * fine) * (1 - 0.4 * smooth(0.55, 0.9, streak));
+    const shade = 1 + dirt * ((0.62 + 0.5 * m) * (0.9 + 0.2 * fine) * (1 - 0.4 * smooth(0.55, 0.9, streak)) - 1);
     const rust = [118 + 60 * fine, 58 + 34 * fine, 26 + 14 * fine], steel = [92 + 46 * fine, 88 + 44 * fine, 82 + 42 * fine];
     const bleed = paintA * smooth(wear + 0.12, wear + 0.02, n) * 0.55;
     const c = [0, 1, 2].map((k) => {

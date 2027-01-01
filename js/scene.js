@@ -347,7 +347,7 @@ export class Scene {
   setupCamera() {
     this.camera.clearViewOffset();
     this.pf.material.envMapIntensity = this.cameraMode === 2 ? 0.2 : 1;
-    if (this.cameraMode === 0) this.setupHead(); else this.fitCamera();
+    if (this.cameraMode === 0) this.setupHead(); else if (this.cameraMode === 3) this.setupClose(); else this.fitCamera();
   }
 
   // Player's head: a fixed point in front of the machine. It only nods up and down, never sideways.
@@ -383,6 +383,26 @@ export class Scene {
     this.look.set(0, -Math.sin(n.pitch), -Math.cos(n.pitch)).multiplyScalar(30).add(this.head);
   }
 
+  // Chin on the glass: low behind the flippers, looking forward up the table.
+  setupClose() {
+    const cam = this.camera, half = Math.max(Math.tan((25 * Math.PI) / 180), 0.5 / cam.aspect);
+    this.chin = V(0.3, -4.4, 11.5);
+    cam.fov = Math.min(84, (Math.atan(half) * 360) / Math.PI); cam.updateProjectionMatrix(); cam.position.copy(this.chin);
+    this.chinPitch ??= 0.5;
+  }
+
+  // It tilts a little: down for a ball at the flippers, up for one that is far away or high on a ramp.
+  updateClose(dt, time) {
+    const b = this.physics.balls.reduce((a, q) => (q.x < 10 && (!a || q.y < a.y) ? q : a), null);
+    let pitch = 0.5 + 0.03 * Math.sin(time * 0.3);
+    if (b) { const t = Math.min(1, Math.max(0, (b.y - 5) / 30)); pitch = 0.6 - 0.15 * t - Math.min(0.05, b.z * 0.008); }
+    if (this.camera.aspect < 1) pitch -= 0.1;   // upright screens see plenty of floor already
+    if (this.gaze) pitch = 0.16;
+    this.chinPitch += (pitch - this.chinPitch) * Math.min(1, dt * 3.2);
+    this.camera.position.copy(this.chin);
+    this.look.set(0, -Math.sin(this.chinPitch), -Math.cos(this.chinPitch)).multiplyScalar(30).add(this.chin);
+  }
+
   // Pull the camera back along its view direction until the whole table fits.
   fitCamera() {
     const cam = this.camera;
@@ -409,7 +429,10 @@ export class Scene {
     this.look.copy(aim);
   }
 
-  cycleCamera() { this.cameraMode = (this.cameraMode + 1) % 3; this.setupCamera(); return ['Head view', 'Full table view', 'Top view'][this.cameraMode]; }
+  cycleCamera() {
+    this.cameraMode = { 0: 3, 3: 1, 1: 2, 2: 0 }[this.cameraMode]; this.setupCamera();
+    return ['Head view', 'Full table view', 'Top view', 'Flipper view'][this.cameraMode];
+  }
 
   blobZ(b) { return b.layer && !b.rail ? this.floor[1] : 0; }
 
@@ -450,7 +473,7 @@ export class Scene {
     }
 
     const cam = this.camera;
-    if (this.cameraMode === 0) this.updateHead(dt, time); else cam.position.copy(this.home);
+    if (this.cameraMode === 0) this.updateHead(dt, time); else if (this.cameraMode === 3) this.updateClose(dt, time); else cam.position.copy(this.home);
     // Slide the table aside while the menu is open.
     this.shift += ((this.menuOpen && cam.aspect > 1.2 ? 1 : 0) - this.shift) * Math.min(1, dt * 5);
     const vw = innerWidth, vh = innerHeight;

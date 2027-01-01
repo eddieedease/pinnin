@@ -5,9 +5,15 @@ import { arc, mirror, flipper, makeRails, mouth } from '../kit.js';
 
 export const PLATFORM_Z = 6;
 export const COLORS = {
-  teal: 0x3d7f78, blood: 0x9c2a1c, hazard: 0xd9a21b, steel: 0x6d7275,
-  olive: 0x6f7a3a, rust: 0xa8511f, amber: 0xffa030, bone: 0xcfc4a8,
+  teal: 0x1d7b80, blood: 0xb9331d, hazard: 0xf2a91c, steel: 0x8b9499,
+  olive: 0x76873a, rust: 0xb4561f, amber: 0xffb347, bone: 0xf3e4c3, petrol: 0x14343b,
 };
+// The crane hangs its magnet over this line, and car parts go on at these spots along it.
+export const CRANE_Y = 21.3;
+export const PARTS = [
+  { id: 'wheels', name: 'Wheels', x: -6 }, { id: 'engine', name: 'Engine', x: -2 },
+  { id: 'armour', name: 'Armour', x: 2 }, { id: 'nitro', name: 'Nitro', x: 6 },
+];
 
 
 export function buildTable() {
@@ -138,6 +144,9 @@ export function buildTable() {
   }
   for (const s of [-1, 1]) posts.push({ layer: 0, x: s * 5.2, y: 31.7, r: 0.16, h: PLATFORM_Z });
 
+  // The magnet wanders over the middle of the table. It hangs low enough to be hit.
+  const movers = [{ id: 'magnet', mover: true, x0: 0, y: CRANE_Y, swing: 1.9, speed: 0.8, r: 1.2, e: 0.7 }];
+
   // ---- Flippers ----------------------------------------------------------
   const flippers = [
     flipper('flipL', 'left', 0, -3.75, 6.5, 3.0, 0.42, 0.24),
@@ -147,7 +156,7 @@ export function buildTable() {
   ];
 
   return {
-    walls, posts, targets, drops, sensors, spinners, bumpers, slings, gates, flippers, rails,
+    walls, posts, targets, drops, sensors, spinners, bumpers, slings, gates, flippers, rails, movers,
     scoop: { x: 0, y: 28.6, r: 0.6 },
     plunger: { x: 10.75, y: 3.65, tip: 3.1, travel: 1.7 },
     // The second level: its height, how it slows the ball, how hard bumpers kick, and the ways out.

@@ -1,11 +1,12 @@
 # PinniN
 
-Pinball for the browser, built with three.js. Four tables, picked on the start screen, each with its own look, sounds, rules and best score:
+Pinball for the browser, built with three.js. Five tables, picked on the start screen, each with its own look, sounds, rules and best score:
 
 - **Rust District**: grungy cyberpunk. Two ramps up to a glass platform with its own flippers.
 - **Long Weekend**: a sunny poolside. A diving board drops the ball into a pool with its own flippers, and an upper flipper aims at the garage.
 - **Once Upon a Tilt**: a paper pop-up book. Finish a chapter, shoot the bookmark, and the page turns to a new layout: lantern forest, castle, dragon.
 - **Halo City**: a clean city of the future. The plaza in the middle turns and carries the ball, an elevator lets you pick your floor with a flipper, and a glass train takes the ball around the skyline.
+- **Wet Paint**: a grey back street with a spray can for a mascot. The ball paints the ground wherever it rolls, and a big brick wall waits for your tags.
 
 ## Missions
 
@@ -15,6 +16,7 @@ Each table has its own kind of mission. A panel on the left shows progress; phon
 - **Long Weekend**: a holiday to-do list, any order, no clock. Four ticks earn an extra ball, all eight start Golden Hour.
 - **Once Upon a Tilt**: a branching story. Every chapter can be finished in a gentle or a bold way, which leads to one of four endings.
 - **Halo City**: build the city. Every shot belongs to a district, whose tower rises beside the table. A district that calls builds after one shot. All fifteen floors start the Festival of Lights.
+- **Wet Paint**: collect spray cans, climb the ladder and throw them at the wall with a flipper until the word is complete. Two letters in, Sergeant Scrub comes out with his mop. Shake him off with ramps, doughnuts or a good bump, or he scrubs a letter away. The more street you colour, the higher the multiplier.
 
 ## Bonus tables
 
@@ -24,6 +26,7 @@ The big moment of each table opens a small extra table: 45 seconds, and lost bal
 - **Night Arcade**, at Golden Hour: knock over three rounds of ducks, each faster than the last.
 - **The Owl's Hollow**, after an ending: catch fireflies in low gravity.
 - **Lights On**, at the Festival of Lights: light the windows of a tower while people go to bed.
+- **Last Train**, at the block party: give every passing carriage two coats of paint.
 
 ## Run
 
@@ -56,7 +59,7 @@ While loading, the game times a few full-screen frames and picks one of five qua
 ## Code
 
 - `js/tables.js`: the list of tables
-- `js/rust/`, `js/pool/`, `js/book/`: one folder per table
+- `js/rust/`, `js/pool/`, `js/book/`, `js/city/`, `js/paint/`: one folder per table
   - `layout.js`: walls, ramps, rails and targets
   - `scene.js`, `art.js`: how it looks
   - `rules.js`, `voice.js`: scoring and sounds

@@ -18,6 +18,8 @@ export class Physics {
     this.movers = (table.movers || []).map((m) => ({ ...m, x: m.x0, down: false }));
     // Turntables: round pieces of floor that turn and carry the ball along. Movers can ride on them.
     this.discs = (table.discs || []).map((d) => ({ ...d, angle: 0 }));
+    // Captive balls: each slides along a short lane, and knocks on whatever is at the end of it.
+    this.captives = (table.captives || []).map((c) => ({ ...c, s: 0, v: 0, x0: c.x, y0: c.y }));
     this.slope = table.slope ?? G;
     this.emit = onEvent;
     this.random = random;
@@ -144,6 +146,7 @@ export class Physics {
     for (const f of this.flippers) this.stepFlipper(f, dt);
     this.stepMovers(dt);
     if (this.rings.length) this.turnRings(dt);
+    for (const c of this.captives) this.stepCaptive(c, dt);
     if (this.fireV) this.pull = Math.max(0, this.pull - (this.fireV * dt) / this.table.plunger.travel);
     for (const b of this.balls) {
       if (b.held > 0) this.stepHeld(b, dt);
@@ -236,6 +239,7 @@ export class Physics {
     for (const s of this.segs[b.layer]) if (this.open(s)) this.collideSeg(b, s);
     for (const c of this.circles[b.layer]) if (this.open(c)) this.collideCircle(b, c);
     for (const m of this.movers) if (b.layer === 0 && !m.down && this.open(m)) this.collideCircle(b, m);
+    for (const c of this.captives) if (b.layer === 0) this.collideCaptive(b, c);
     for (const f of this.flippers) if (f.layer === b.layer) this.collideFlipper(b, f);
 
     if (b.layer === 0 && b.x > 10) this.collidePlunger(b);
@@ -329,6 +333,28 @@ export class Physics {
       b.vx += nx * kick; b.vy += ny * kick;
       this.emit('bumper', c.bumper, b);
     }
+  }
+
+  stepCaptive(c, dt) {
+    if (!c.s && !c.v) return;
+    c.v -= this.slope * c.dir[1] * dt; c.s += c.v * dt;
+    if (c.s >= c.travel) { c.s = c.travel; if (c.v > 10) this.emit('captive', c.id, c.by); c.v *= -0.35; }
+    if (c.s <= 0) c.s = c.v = 0;
+    c.x = c.x0 + c.dir[0] * c.s; c.y = c.y0 + c.dir[1] * c.s;
+  }
+
+  // Two equal balls meet, but one of them can only move along its lane.
+  collideCaptive(b, c) {
+    let nx = b.x - c.x, ny = b.y - c.y;
+    const d = Math.hypot(nx, ny), min = 2 * BALL_R;
+    if (d >= min || d < 1e-9) return;
+    nx /= d; ny /= d;
+    b.x = c.x + nx * min; b.y = c.y + ny * min;
+    const along = nx * c.dir[0] + ny * c.dir[1], vn = b.vx * nx + b.vy * ny - c.v * along;
+    if (vn >= 0) return;
+    const free = along < 0 || c.s > 0, j = (-1.9 * vn) / (1 + (free ? along * along : 0));
+    b.vx += j * nx; b.vy += j * ny;
+    if (free) { c.v -= j * along; c.by = b; }
   }
 
   collideFlipper(b, f) {

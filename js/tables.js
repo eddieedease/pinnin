@@ -24,6 +24,12 @@ import { CityGame } from './city/rules.js';
 import { cityVoice } from './city/voice.js';
 import { cityTune } from './city/tune.js';
 import { titleArt as cityTitle } from './city/art.js';
+import { buildTable as paintTable } from './paint/layout.js';
+import { PaintScene } from './paint/scene.js';
+import { PaintGame } from './paint/rules.js';
+import { paintVoice } from './paint/voice.js';
+import { paintTune } from './paint/tune.js';
+import { titleArt as paintTitle } from './paint/art.js';
 
 import { buildMini as rustMini, VaultGame } from './rust/mini.js';
 import { VaultScene } from './rust/minilook.js';
@@ -33,6 +39,8 @@ import { buildMini as bookMini, HollowGame } from './book/mini.js';
 import { HollowScene } from './book/minilook.js';
 import { buildMini as cityMini, WindowGame } from './city/mini.js';
 import { WindowScene } from './city/minilook.js';
+import { buildMini as paintMini, TrainGame } from './paint/mini.js';
+import { TrainScene } from './paint/minilook.js';
 
 export const TABLES = [
   {
@@ -55,6 +63,13 @@ export const TABLES = [
     loading: ['Drawing the plans', 'Raising the towers'],
     shots: [['teal', 'The Halo turns and carries the ball along'], ['hazard', 'Shoot the elevator, then press a flipper to pick a floor'],
       ['blood', 'Every shot builds its own district'], ['olive', 'When a district calls, one shot builds a floor']],
+  },
+  {
+    id: 'paint', name: 'Wet Paint', note: 'Three balls. Five cans. One very tired sergeant.',
+    bestKey: 'edpin-best-paint', build: paintTable, Scene: PaintScene, Rules: PaintGame, voice: paintVoice, tune: paintTune, mini: { build: paintMini, Scene: TrainScene, Rules: TrainGame }, title: paintTitle, prepare: () => [],
+    loading: ['Shaking the cans', 'Spraying the walls'],
+    shots: [['hazard', 'The ball paints the street: more colour, more points'], ['blood', 'Lanes, ramps and doughnuts each hold a spray can'],
+      ['teal', 'Shoot the ladder, then throw a tag with a flipper'], ['olive', 'Chased? Ramps and doughnuts shake Scrub off']],
   },
   {
     id: 'rust', name: 'Rust District', note: 'Three balls. No refunds.',

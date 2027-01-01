@@ -373,6 +373,7 @@ export class Scene {
       const t = Math.min(1, Math.max(0, (toBall - 0.5) / 0.62));
       pitch = 0.75 + 0.2 * t;   // the flippers stay in frame even when looking all the way up
     }
+    if (this.gaze) pitch = this.gaze;   // something up there needs a good look
     // Critically damped spring: quick to follow, never twitchy. Dropping balls get a faster look down.
     const steps = Math.max(1, Math.ceil(dt / 0.008)), h = dt / steps, w = pitch > n.pitch ? 9 : 6.5;
     for (let i = 0; i < steps; i++) {

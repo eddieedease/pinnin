@@ -66,7 +66,7 @@ export const TABLES = [
   },
   {
     id: 'paint', name: 'Wet Paint', note: 'Three balls. Five cans. One very tired sergeant.',
-    bestKey: 'edpin-best-paint', build: paintTable, Scene: PaintScene, Rules: PaintGame, voice: paintVoice, tune: paintTune, mini: { build: paintMini, Scene: TrainScene, Rules: TrainGame }, title: paintTitle, prepare: () => [],
+    bestKey: 'edpin-best-paint', build: paintTable, Scene: PaintScene, Rules: PaintGame, voice: paintVoice, tune: paintTune, mini: { build: paintMini, Scene: TrainScene, Rules: TrainGame }, title: paintTitle, prepare: artSteps,
     loading: ['Shaking the cans', 'Spraying the walls'],
     shots: [['hazard', 'The ball paints the street: more colour, more points'], ['blood', 'Lanes, ramps and doughnuts each hold a spray can'],
       ['teal', 'Shoot the ladder, then throw a tag with a flipper'], ['olive', 'Chased? Ramps and doughnuts shake Scrub off']],

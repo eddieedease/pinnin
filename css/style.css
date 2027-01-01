@@ -11,9 +11,9 @@
 [data-table="city"] { --bone: #10303f; --dim: #4d6a79; --hazard: #00806b; --blood: #c2410c; --teal: #1477b5; --olive: #5b51d6; --ink: #ffffff;
   --bg: 240 247 250; --panel: #d3e4ec; --panel-hover: #bcd6e2; --edge: #14b89a; --stripe: #10303f;
   --display: "Segoe UI Variable Display", "Segoe UI", "SF Pro Display", "Helvetica Neue", Roboto, Arial, sans-serif; --body: "Segoe UI Variable Text", "Segoe UI", "SF Pro Text", "Helvetica Neue", Roboto, Arial, sans-serif; }
-[data-table="paint"] { --bone: #fff8e8; --dim: #c3b6e6; --hazard: #ffd21f; --blood: #ff3d8b; --teal: #3fb4ff; --olive: #47d96b; --ink: #1a1426;
-  --bg: 30 22 52; --panel: #4a3584; --panel-hover: #6146a8; --edge: #ff3d8b; --stripe: #1a1426;
-  --display: "Arial Rounded MT Bold", "Arial Black", "Helvetica Neue", Roboto, Arial, sans-serif; --body: "Trebuchet MS", "Segoe UI", Roboto, Arial, sans-serif; }
+[data-table="paint"] { --bone: #ece5d4; --dim: #a09cb0; --hazard: #ff6a1f; --blood: #e8265e; --teal: #14b8d4; --olive: #f2b21b; --ink: #0d0b12;
+  --bg: 13 12 19; --panel: #23212d; --panel-hover: #343142; --edge: #e8265e; --stripe: #0d0b12;
+  --display: Impact, Haettenschweiler, "Franklin Gothic Heavy", "Arial Narrow Bold", sans-serif; --body: "Bahnschrift SemiCondensed", Bahnschrift, "Arial Narrow", sans-serif; }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; background: rgb(var(--bg)); color: var(--bone); font: 16px/1.4 var(--body); }
 body:not([data-menu]) { cursor: none; }
@@ -76,8 +76,8 @@ body[data-menu] #menu { display: flex; }
 [data-table="city"] .hud ul:last-child { margin-bottom: 0; }
 [data-table="city"] .score { margin: 2.5vh 0 1.5vh; } [data-table="city"] .message { margin-top: 2.5vh; min-height: 2.3em; font-size: clamp(18px, 1.5vw, 26px); }
 
-[data-table="paint"] .place { font-weight: 900; padding: .05em .6em .1em; color: #1a1426; background: var(--olive); }
-[data-table="paint"] :is(.brand, .score, .message, #menuTitle, #menu button, .loadTitle) { font-weight: 900; }
+[data-table="paint"] .place { font-weight: 400; padding: .05em .6em .1em; color: var(--ink); background: var(--blood); }
+[data-table="paint"] :is(.brand, .score, .message, #mission h2, #menuTitle, #menu button, .loadTitle) { font-weight: 400; letter-spacing: .01em; }
 [data-table="paint"] #menu > button { font-size: clamp(15px, min(1.45vw, 2.9vh), 25px); }
 [data-table="paint"] .hud { padding: 1em 1.2em; background: rgb(var(--bg) / .84); border-left: 8px solid var(--blood); text-shadow: none; }
 [data-table="paint"] .hud.right { border-left: 0; border-right: 8px solid var(--teal); }
@@ -173,3 +173,5 @@ body[data-touch]:not([data-menu]):not([data-loading]) .hud.left { display: grid;
 
 /* Upright phones: the posters lie on top of each other */
 @media (max-aspect-ratio: 1/1) { [data-menu="tables"] #cards { flex-direction: column; } #menu #cards button { width: 100%; } #cards strong { inset: auto auto 0 0; } }
+/* These display fonts are heavy already: no fake bold on top */
+:is(:root, [data-table="rust"], [data-table="paint"]) { font-synthesis: none; } :is([data-table="pool"], [data-table="book"], [data-table="city"]) { font-synthesis: weight style; }

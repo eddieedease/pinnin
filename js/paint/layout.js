@@ -4,16 +4,16 @@ import { arc, mirror, flipper, makeRails, mouth } from '../kit.js';
 
 export const LADDER = [1.35, 27.6];
 export const COLORS = {
-  brick: 0x8f4a3c, concrete: 0xb9b2a6, asphalt: 0x34343f, ink: 0x15131c, chalk: 0xf6f1e4,
-  pink: 0xff3d8b, orange: 0xff7a1a, yellow: 0xffd21f, green: 0x35c759, blue: 0x1fa2ff, violet: 0x8a4dff,
+  brick: 0x70382e, concrete: 0x6a6872, asphalt: 0x23222b, ink: 0x0d0b12, chalk: 0xd9d2c0,
+  pink: 0xe8265e, orange: 0xff6a1f, yellow: 0xf2b21b, green: 0x5fb83a, blue: 0x14b8d4, violet: 0x5a35b8,
 };
 // One can on each of the five big shots.
 export const CANS = [
-  { id: 'pink', name: 'Pink', shot: 'left lane', lamp: 'shotOrbitL' },
+  { id: 'pink', name: 'Magenta', shot: 'left lane', lamp: 'shotOrbitL' },
   { id: 'orange', name: 'Orange', shot: 'Rooftops ramp', lamp: 'shotRoof' },
   { id: 'yellow', name: 'Yellow', shot: 'doughnut stand', lamp: 'shotStand' },
   { id: 'green', name: 'Green', shot: 'Overpass ramp', lamp: 'shotOver' },
-  { id: 'blue', name: 'Blue', shot: 'right lane', lamp: 'shotOrbitR' },
+  { id: 'blue', name: 'Cyan', shot: 'right lane', lamp: 'shotOrbitR' },
 ];
 // The part of the street that counts as painted, in cells of one inch.
 export const STREET = { x0: -8, x1: 8, y0: 8, y1: 24 };

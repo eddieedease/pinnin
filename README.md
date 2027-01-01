@@ -6,7 +6,7 @@ Pinball for the browser, built with three.js. Five tables, picked on the start s
 - **Long Weekend**: a sunny poolside. A diving board drops the ball into a pool with its own flippers, and an upper flipper aims at the garage.
 - **Once Upon a Tilt**: a paper pop-up book. Finish a chapter, shoot the bookmark, and the page turns to a new layout: lantern forest, castle, dragon.
 - **Halo City**: a clean city of the future. The plaza in the middle turns and carries the ball, an elevator lets you pick your floor with a flipper, and a glass train takes the ball around the skyline.
-- **Wet Paint**: a grey back street with a spray can for a mascot. The ball paints the ground wherever it rolls, and a big brick wall waits for your tags.
+- **Wet Paint**: a back alley at night. The faded raven mural on the ground gets its colours back wherever the ball rolls, and a big brick wall waits for your tags.
 
 ## Missions
 

@@ -1,17 +1,17 @@
 // Wet Paint rules. Collect spray cans, climb the ladder and throw tags at the big wall until the whole word is up.
-// The ball paints the street wherever it rolls: more colour, higher multiplier. All of it makes Sergeant Scrub
-// of the cleaning department very unhappy, and he has a mop.
+// The ball paints the street wherever it rolls: more colour, higher multiplier. All of it brings out Sergeant Scrub
+// of the cleaning department, who has a mop and no sense of art.
 import { Game } from '../game.js';
 import { CANS, STREET } from './layout.js';
 
-export const WORDS = ['FRESH', 'COLOR', 'FUNKY', 'SMILE', 'DREAM'];
+export const WORDS = ['REBEL', 'CHAOS', 'NIGHT', 'GHOST', 'STEEL'];
 const CHASE = 28, SHAKE = 3, AIM = 9, SWEEP = 2.6, THROWS = 2;   // seconds, hits, seconds, seconds for one pass along the wall, throws per climb
 const W = STREET.x1 - STREET.x0, H = STREET.y1 - STREET.y0;
 const can = (id) => CANS.find((c) => c.id === id);
 const list = (names) => (names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names[0]);
 
 export class PaintGame extends Game {
-  welcome = 'Grab some cans and make this street smile';
+  welcome = 'Grab some cans. The wall is waiting';
 
   fresh() {
     this.wall = 0; this.color = 'pink'; this.cans = []; this.tags = [false, false, false]; this.pigeons = [false, false, false, false];

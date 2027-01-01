@@ -1,5 +1,7 @@
 # PinniN
 
+**Playable on [edease.nl/pinball](https://edease.nl/pinball)**
+
 Pinball for the browser, built with three.js. Five tables, picked on the start screen, each with its own look, sounds, rules and best score:
 
 - **Rust District**: a scrapyard at sunset. Two ramps up to a glass platform with its own flippers, and a crane with a magnet that picks up the ball.

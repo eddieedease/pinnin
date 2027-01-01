@@ -36,13 +36,4 @@ export const rustVoice = {
       case 'start': s.tone('sawtooth', 55, 220, 0.7, 0.28); s.clang(260, 0.9, 0.24, 0.1); [220, 330, 440].forEach((f, i) => s.tone('square', f, f, 0.12, 0.1, 0.45 + i * 0.1)); break;
     }
   },
-  ambience(s, out) {
-    const c = s.ctx, hum = c.createGain(), low = c.createBiquadFilter();
-    hum.gain.value = 0.075; low.type = 'lowpass'; low.frequency.value = 130; low.Q.value = 4;
-    for (const [f, type] of [[41.2, 'sawtooth'], [41.6, 'sawtooth'], [61.9, 'square']]) { const o = c.createOscillator(); o.type = type; o.frequency.value = f; o.connect(low); o.start(); }
-    const lfo = c.createOscillator(), depth = c.createGain(); lfo.frequency.value = 0.07; depth.gain.value = 60; lfo.connect(depth).connect(low.frequency); lfo.start();
-    low.connect(hum).connect(out);
-    s.loop(140, 0.5, out).g.gain.value = 0.05;
-  },
-  idle(s) { s.clang(90 + Math.random() * 130, 1.8, 0.035); },
 };

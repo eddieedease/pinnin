@@ -42,8 +42,10 @@ then go to http://localhost:8123. There is no build step.
 | Q / W / E | Nudge |
 | - / + | Game speed |
 | C | Camera |
-| P / M / F / H | Pause, sound, fullscreen, help panel |
+| P / M / F / H | Pause, sound (all, no music, off), fullscreen, help panel |
 | I | Frame rate, quality level and graphics chip |
+
+With a controller: bumpers or triggers are the flippers, hold and release A to plunge, the left stick nudges, Y changes the camera and Start pauses. In menus: stick or d-pad, A to choose, B to go back.
 
 On a touch screen: tap or hold the left or right half for the flippers, pull down and let go to plunge, swipe up to nudge. On iPhone, add the page to the home screen to play without browser bars.
 
@@ -58,12 +60,13 @@ While loading, the game times a few full-screen frames and picks one of five qua
   - `layout.js`: walls, ramps, rails and targets
   - `scene.js`, `art.js`: how it looks
   - `rules.js`, `voice.js`: scoring and sounds
+  - `tune.js`: the background music, written bar by bar
   - `mini.js`, `minilook.js`: the bonus table, its layout and rules, and how it looks
   - `book/paper.js`: cut-out and folding helpers for the pop-ups
 - `js/mini/`: what the bonus tables share
 - `js/physics.js`, `js/rail.js`, `js/kit.js`: ball, flipper and rail physics, no rendering
 - `js/scene.js`: shared three.js engine (camera, lamps, popups, quality levels)
-- `js/game.js`, `js/sound.js`, `js/main.js`, `js/touch.js`: shared rules, sound engine, menu, keyboard and touch controls
+- `js/game.js`, `js/sound.js`, `js/music.js`, `js/main.js`, `js/touch.js`, `js/pad.js`: shared rules, sound and music engine, menu, keyboard, touch and controller input
 - `js/boot.js`, `js/loader.js`: preloader (add new modules to the list in `boot.js`)
 - `img/`, `manifest.webmanifest`: table pictures, and the icon for phone home screens
 

@@ -1,5 +1,5 @@
-:root { --bone: #d8cdb0; --dim: #a39880; --hazard: #dba526; --blood: #c2452f; --teal: #6fa39b; --olive: #a3ad62; --ink: #14100c;
-  --bg: 11 9 6; --panel: var(--panel); --panel-hover: #3b352b; --edge: #57503f; --stripe: #17130f;
+:root, [data-table="rust"] { --bone: #d8cdb0; --dim: #a39880; --hazard: #dba526; --blood: #c2452f; --teal: #6fa39b; --olive: #a3ad62; --ink: #14100c;
+  --bg: 11 9 6; --panel: #2c271f; --panel-hover: #3b352b; --edge: #57503f; --stripe: #17130f;
   --display: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif; --body: "Bahnschrift SemiCondensed", Bahnschrift, "Arial Narrow", sans-serif; --script: var(--display); }
 [data-table="pool"] { --bone: #fffaf0; --dim: #b9cdf0; --hazard: #ff5c9e; --blood: #ffc531; --teal: #8fdcea; --olive: #ffb09f; --ink: #14296b;
   --bg: 18 42 118; --panel: #2450ad; --panel-hover: #2f62c9; --edge: #8fdcea; --stripe: #fffaf0;
@@ -97,19 +97,19 @@ body[data-menu] #bonus { display: none; }
 @keyframes bonus { from { transform: scaleY(0); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #bonus { animation: none; } }
 
-/* Choose a table */
+/* Choose a table: tall posters side by side, and the chosen one steps forward */
 #cards, #back { display: none; }
-[data-menu="tables"] :is(#play, #choose, #full, #sound, #graphics, #quit) { display: none; }
-[data-menu="tables"] #back { display: block; }
-[data-menu="tables"] #title { width: min(50%, 30vh); }
-[data-menu="tables"] .place { display: none; }
-[data-menu="tables"] #cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; margin-bottom: 1.6vh; }
-#menu #cards button { display: grid; grid-template-columns: 44% 1fr; align-content: center; width: 100%; margin: 0; padding: 0; border: 0; border-bottom: 8px solid var(--edge); }
-#cards img { grid-row: 1 / 5; width: 100%; height: 25vh; object-fit: cover; background: rgb(var(--bg)); }
-#cards strong { padding: .35em .5em 0; font-weight: inherit; line-height: 1.1; }
-#cards span, #cards em { padding: .2em .8em 0; font: 400 clamp(13px, 2vh, 17px)/1.3 var(--body); letter-spacing: 0; }
-#cards em { font-weight: 700; }
-#menu #cards button:focus { border-bottom-color: var(--blood); }
+[data-menu="tables"] :is(#play, #choose, #full, #sound, #graphics, #quit, #title, .place, #menuNote) { display: none; }
+[data-menu="tables"] #menu { width: 100%; padding: 3vh 3vw; gap: 2vh; background: rgb(var(--bg) / .94); }
+[data-menu="tables"] #back { display: block; margin: 0; }
+[data-menu="tables"] #cards { display: flex; gap: clamp(6px, 1vw, 18px); width: 100%; flex: 1; min-height: 0; }
+#menu #cards button { position: relative; flex: 1 1 0; min-width: 0; width: auto; margin: 0; padding: 0; border: 0; overflow: hidden; background: rgb(var(--bg)); transition: flex-grow .3s cubic-bezier(.2, .8, .3, 1); }
+#menu #cards button:focus { flex-grow: 1.7; box-shadow: 0 0 0 5px var(--hazard); }
+#cards img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#cards button:not(:focus) img { filter: brightness(.72); }
+#cards strong { position: absolute; inset: auto 0 0; padding: .5em .7em .55em; font: 700 clamp(17px, min(2vw, 4.4vh), 40px)/1.05 var(--display); text-align: left; color: var(--bone); background: rgb(var(--bg) / .9); }
+#menu #cards button:focus strong { color: var(--ink); background: var(--hazard); }
+@media (prefers-reduced-motion: reduce) { #menu #cards button { transition: none; } }
 .hint { margin-top: min(1.4em, 2vh); font-size: 15px; color: var(--dim); line-height: 1.9; }
 
 /* Touch screens */
@@ -118,8 +118,9 @@ body[data-menu] #bonus { display: none; }
 #touchPause { order: -1; }
 #touchBar button { width: 46px; height: 46px; padding: 11px; border: 0; background: rgb(var(--bg) / .7); }
 #touchBar svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--bone); stroke-width: 2.6; }
-.touchHint, [data-touch] .keyHint, [data-touch] #help { display: none; }
-[data-touch] .touchHint { display: block; max-width: 32em; line-height: 1.5; }
+.touchHint, .padHint, .forPad, [data-pad] :is(.keyHint, .forKeys, .touchHint), [data-touch] .keyHint, [data-touch] #help { display: none; }
+[data-pad] .padHint { display: block; } [data-pad] .forPad { display: block; }
+[data-touch]:not([data-pad]) .touchHint { display: block; max-width: 32em; line-height: 1.5; }
 [data-touch], [data-touch] #view { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 [data-touch] #menu { touch-action: pan-y; }
 
@@ -142,7 +143,7 @@ body[data-loading] .hud, body[data-loading="failed"] #loadBox { display: none; }
 /* Phones: room for thumbs, and the score bar clear of the buttons */
 [data-touch] #menu > button { min-height: 46px; font-size: 20px; }
 [data-touch] #menu { padding-left: max(8vw, env(safe-area-inset-left)); padding-right: max(8vw, env(safe-area-inset-right)); }
-[data-menu="tables"] .hint { display: none; }
+[data-menu="tables"] .hint { display: none !important; }
 body[data-touch]:not([data-menu]):not([data-loading]) .hud.left { display: grid; }
 [data-touch] .hud.left { top: calc(8px + env(safe-area-inset-top)); left: calc(8px + env(safe-area-inset-left)); right: auto; width: auto; max-width: calc(100% - 132px); grid-template-columns: auto auto; gap: 0 1.2em; align-items: end; padding: .4em .7em; }
 [data-touch] .hud .brand, [data-touch] .hud dl div:last-child { display: none; }
@@ -156,12 +157,8 @@ body[data-touch]:not([data-menu]):not([data-loading]) .hud.left { display: grid;
   [data-touch] #title { width: 46vh; } [data-touch] .place { font-size: 15px; margin-bottom: 6px; }
   [data-touch] #menuTitle { font-size: 20px; } [data-touch] #menuNote { margin-bottom: 6px; }
   [data-touch] .touchHint { margin-top: 4px; max-width: none; font-size: 13px; }
-  [data-menu="tables"] #title { display: none; } #cards img { height: 31vh; }
+  [data-menu="tables"] #menu { padding-block: 10px; gap: 8px; }
 }
 
-/* Upright phones: tables as rows instead of narrow columns */
-@media (max-aspect-ratio: 1/1) {
-  [data-menu="tables"] #cards { grid-template-columns: 1fr; gap: 10px; }
-  #menu #cards button { grid-template-columns: 38% 1fr; align-content: center; column-gap: .4em; padding: 0; }
-  #cards img { grid-row: 1 / 5; height: 17vh; } #cards strong { grid-row: 1; padding-top: .5em; } #cards em { padding-bottom: .6em; }
-}
+/* Upright phones: the posters lie on top of each other */
+@media (max-aspect-ratio: 1/1) { [data-menu="tables"] #cards { flex-direction: column; } #menu #cards button { width: 100%; } #cards strong { inset: auto auto 0 0; } }

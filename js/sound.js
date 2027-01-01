@@ -1,10 +1,19 @@
 // Synthesised sound with Web Audio. What it plays comes from each table's voice.js:
-//   { grit, play(sound, name, v, id), ambience(sound, out), idle(sound) }
+//   { grit, play(sound, name, v, id) }
+// The background music is in music.js and each table's tune.js.
+import { Music } from './music.js';
+
+const MODES = ['all', 'effects', 'off'];
+
 export class Sound {
   constructor() {
     this.ctx = null; this.last = {};
-    try { this.muted = localStorage.getItem('edpin-muted') === '1'; } catch { this.muted = false; }
+    this.mode = 'all';
+    try { this.mode = MODES.find((m) => m === localStorage.getItem('edpin-sound')) || (localStorage.getItem('edpin-muted') === '1' ? 'off' : 'all'); } catch { /* private mode */ }
   }
+
+  get muted() { return this.mode === 'off'; }
+  get musicLevel() { return this.mode === 'all' ? 1 : 0; }
 
   // Browsers only allow audio after a key press or click, so this runs on the first one.
   unlock() {
@@ -27,39 +36,30 @@ export class Sound {
     const room = c.createConvolver(), wet = c.createGain(); room.buffer = ir; wet.gain.value = 0.22;
     this.bus.connect(room).connect(wet).connect(this.master);
 
-    // Continuous layers: ball on the table, ball on wire.
-    const loop = (freq, q, out = this.master) => {
-      const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-      s.buffer = this.noiseBuf; s.loop = true; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.value = 0;
-      s.connect(f).connect(g).connect(out); s.start(); return { f, g };
-    };
-    this.roll = loop(260, 0.8); this.wire = loop(1900, 5);
-    this.loop = loop;
-    this.use(this.voice);
+    // Music skips the limiter, or every loud hit would make it duck.
+    this.musicOut = c.createGain(); this.musicOut.gain.value = this.musicLevel; this.musicOut.connect(c.destination);
+    this.music = new Music(c, this.musicOut, this.noiseBuf, ir);
+    this.use(this.voice, this.tune);
   }
 
   // Switch to another table's sounds.
-  use(voice) {
-    this.voice = voice;
+  use(voice, tune) {
+    this.voice = voice; this.tune = tune;
     if (!this.ctx) return;
-    const c = this.ctx, t = c.currentTime;
     this.bus.curve = voice.grit ? Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * voice.grit) / Math.tanh(voice.grit)) : null;
-    this.background?.gain.setTargetAtTime(0, t, 0.4);
-    this.backgrounds ||= new Map();
-    if (!this.backgrounds.has(voice)) {
-      const out = c.createGain(); out.gain.value = 0; out.connect(this.master);
-      voice.ambience(this, out); this.backgrounds.set(voice, out);
-    }
-    this.background = this.backgrounds.get(voice);
-    this.nextIdle = t + 4;
+    this.music.use(tune);
   }
 
+  // Everything, effects only, or silence.
   toggle() {
-    this.muted = !this.muted;
-    try { localStorage.setItem('edpin-muted', this.muted ? '1' : '0'); } catch { /* private mode */ }
-    if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.8, this.ctx.currentTime, 0.02);
-    return this.muted;
+    this.mode = MODES[(MODES.indexOf(this.mode) + 1) % MODES.length];
+    try { localStorage.setItem('edpin-sound', this.mode); } catch { /* private mode */ }
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.master.gain.setTargetAtTime(this.muted ? 0 : 0.8, t, 0.02); this.musicOut.gain.setTargetAtTime(this.musicLevel, t, 0.05);
   }
+  // Nothing plays while the page is out of sight.
+  sleep(hidden) { if (this.ctx) hidden ? this.ctx.suspend() : this.ctx.resume(); }
 
   env(node, t, dur, gain) {
     const g = this.ctx.createGain();
@@ -94,17 +94,12 @@ export class Sound {
     this.voice.play(this, name, v, id);
   }
 
-  // Continuous layers follow the balls every frame.
-  update(balls, running) {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime, set = (p, v, k = 0.05) => p.setTargetAtTime(v, t, k);
-    let field = 0, rail = 0;
-    if (running) for (const b of balls) {
-      if (b.rail) rail = Math.max(rail, Math.abs(b.v)); else if (!b.held) field = Math.max(field, Math.hypot(b.vx, b.vy));
-    }
-    set(this.roll.g.gain, Math.min(0.32, field / 330)); set(this.roll.f.frequency, 170 + field * 3);
-    set(this.wire.g.gain, Math.min(0.24, rail / 260)); set(this.wire.f.frequency, 1100 + rail * 22);
-    set(this.background.gain, running ? 1 : 0.7, 0.6);
-    if (t > this.nextIdle) { this.nextIdle = t + 7 + Math.random() * 14; if (!this.muted) this.voice.idle(this); }
+  // Every frame. A ball rolls silently over the table, and ticks softly over the joints of a wire rail.
+  update(balls, running, { hot, paused }) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    if (this.musicLevel) this.music.update(hot, paused);
+    if (!running || this.muted) return;
+    const rail = Math.max(0, ...balls.map((b) => (b.rail && !b.held ? Math.abs(b.v) : 0)));
+    if (rail > 3 && this.every('rail', Math.max(0.07, 2.6 / rail))) this.tone('sine', 1500 + Math.random() * 250, 1300, 0.03, Math.min(0.05, 0.015 + rail / 1600));
   }
 }

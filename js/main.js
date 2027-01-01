@@ -4,6 +4,7 @@ import { createRenderer, LEVELS } from './scene.js';
 import { Game } from './game.js';
 import { Sound } from './sound.js';
 import { touchControls } from './touch.js';
+import { padControls } from './pad.js';
 import { progress, breathe, done, fail, begin } from './loader.js';
 import { DOWNLOAD_SHARE } from './boot.js';
 
@@ -41,7 +42,7 @@ async function showTable(def, report) {
   built.set(def, s);
   if (table) view.leave();
   ({ physics, view, game } = s); table = def;
-  sound.use(def.voice); view.enter();
+  sound.use(def.voice, def.tune); view.enter();
   let tries = 0;
   await applyQuality(async () => { report(0.82 + 0.05 * tries++, 'Tuning graphics for this computer'); await breathe(); });
   view.cameraMode = Number(store.get('edpin-camera')) % 3 || 0;
@@ -156,7 +157,7 @@ function changeSpeed(d) {
   game.say(`Speed ${Math.round(speed * 100)}%`);
 }
 
-const FLIP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+const FLIP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', LB: 'left', LT: 'left', RB: 'right', RT: 'right' };
 const held = new Set();
 let menu = 'loading', charge = 0, charging = false, nudgeWait = 0, notch = 0;
 
@@ -165,7 +166,7 @@ const MENUS = {
   start: { play: 'Play', note: () => (game.best ? `Best score ${game.best.toLocaleString('en-US')}` : table.note) },
   paused: { play: 'Resume', title: 'Paused', note: () => `Score ${game.score.toLocaleString('en-US')}` },
   over: { play: 'Play again', title: 'Game over', note: () => `Score ${game.score.toLocaleString('en-US')}` },
-  tables: { title: 'Choose a table', note: () => 'Each table keeps its own best score.' },
+  tables: { title: 'Choose a table', note: () => '' },
 };
 function openMenu(kind) {
   menu = kind; release();
@@ -180,12 +181,12 @@ function openMenu(kind) {
   if (kind === 'tables') { showCards(); $('table-' + table.id).focus({ preventScroll: true }); } else $('play').focus({ preventScroll: true });
 }
 function showCards() {
+  if ($('cards').children.length) return;
   $('cards').replaceChildren(...TABLES.map((def) => {
-    const b = document.createElement('button'), best = Game.readBest(def.bestKey);
-    b.type = 'button'; b.id = 'table-' + def.id; b.onclick = () => chooseTable(def);
-    const add = (tag, text, o) => b.append(Object.assign(document.createElement(tag), { textContent: text, ...o }));
-    add('img', '', { src: `img/${def.id}.jpg`, alt: '' });
-    add('strong', def.name); add('span', def.about); add('em', best ? `Best ${best.toLocaleString('en-US')}` : 'Not played yet');
+    const b = document.createElement('button');
+    b.type = 'button'; b.id = 'table-' + def.id; b.dataset.table = def.id;   // each poster wears its own table's colours
+    b.onclick = () => chooseTable(def); b.onpointermove = (e) => { if (e.pointerType === 'mouse') b.focus({ preventScroll: true }); };
+    b.append(Object.assign(new Image(), { src: `img/${def.id}.jpg`, alt: '' }), Object.assign(document.createElement('strong'), { textContent: def.name }));
     return b;
   }));
 }
@@ -207,11 +208,12 @@ async function fullscreen() {
     if (isFull()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else await goFull.call(page, { navigationUI: 'hide' });
   } catch { $('menuNote').textContent = 'This browser window does not allow fullscreen'; }
 }
-function toggleSound() { sound.toggle(); labels(); if (!menu) game.say(sound.muted ? 'Sound off' : 'Sound on'); }
+const soundLabel = () => ({ all: 'Sound: on', effects: 'Sound: no music', off: 'Sound: off' })[sound.mode];
+function toggleSound() { sound.toggle(); labels(); if (!menu) game.say(soundLabel()); }
 function labels() {
   $('full').textContent = isFull() ? 'Exit fullscreen' : 'Fullscreen';
   $('graphics').textContent = quality < 0 ? `Graphics: auto (${LEVELS[view.level].name.toLowerCase()})` : `Graphics: ${LEVELS[quality].name.toLowerCase()}`;
-  $('sound').textContent = sound.muted ? 'Sound: off' : 'Sound: on';
+  $('sound').textContent = soundLabel();
 }
 $('play').onclick = play;
 $('choose').onclick = () => openMenu('tables');
@@ -234,7 +236,7 @@ function release() {
 }
 function nudge(dx, dy) {
   if (nudgeWait > 0) return;
-  nudgeWait = 0.35; physics.nudge(dx, dy); view.shake = 0.6; sound.play('nudge');
+  nudgeWait = 0.35; physics.nudge(dx, dy); view.shake = 0.6; sound.play('nudge'); pad.rumble(0.7, 0.4, 130);
 }
 function camera() { (mini?.rules ?? game).say(view.cycleCamera()); store.set('edpin-camera', view.cameraMode); }
 function flip(side, on) { physics.setFlippers(side, on); if (on) flipped(side); sound.play(on ? 'flipUp' : 'flipDown'); }
@@ -246,20 +248,54 @@ const touch = touchControls({
   playing: () => !menu, waiting: () => !!physics.ballInLane(), flip, pull, plunge: (power) => physics.plunge(power),
   nudge: (dx) => nudge(Math.max(-9, Math.min(9, dx / 6)), 8),
 });
+// Keyboard and controller share these.
+function pressFlipper(c) {
+  if (![...held].some((k) => FLIP[k] === FLIP[c])) sound.play('flipUp');
+  held.add(c); physics.setFlippers(FLIP[c], true); flipped(FLIP[c]);
+}
+function liftFlipper(c) { if (held.delete(c) && ![...held].some((k) => FLIP[k] === FLIP[c])) { physics.setFlippers(FLIP[c], false); sound.play('flipDown'); } }
+function startPull() { charging = true; charge = physics.pull = 0; physics.fireV = 0; notch = 0; }
+function endPull() { if (charging) { charging = false; physics.plunge(charge); charge = 0; } }
+
+const pad = padControls({
+  press(b) {
+    if (menu === 'loading') return;
+    document.body.dataset.pad = '';
+    // Some browsers only switch sound on after a key, click or tap, and do not count controller buttons.
+    if (navigator.userActivation?.hasBeenActive ?? true) sound.unlock();
+    else if (menu) $('menuNote').textContent = 'Press any key once to switch on the sound.';
+    if (menu) {
+      if (b === 'A') { if ($('menu').contains(document.activeElement)) document.activeElement.click(); else if (menu !== 'tables') play(); }
+      else if (b === 'B') menuBack();
+      else if (b === 'Start' && menu !== 'tables') play();
+    } else if (FLIP[b]) pressFlipper(b);
+    else if (b === 'A') { if (mini?.phase === 'intro') flipped('right'); else startPull(); }
+    else if (b === 'Y') camera();
+    else if (b === 'Start') openMenu('paused');
+  },
+  lift(b) { if (FLIP[b]) liftFlipper(b); else if (b === 'A') endPull(); },
+  stick: (x, y) => nudge(x * 9, Math.max(4, y * 11)),
+  step: menuMove,
+});
+addEventListener('pointerdown', () => { delete document.body.dataset.pad; });
 if (matchMedia('(pointer: coarse)').matches) document.body.dataset.touch = '';
 
-function menuKey(e) {
+function menuMove(by) {
   const buttons = [...document.querySelectorAll('#menu button')].filter((b) => b.offsetParent), at = buttons.indexOf(document.activeElement);
+  buttons[at < 0 ? 0 : (at + by + buttons.length) % buttons.length]?.focus({ preventScroll: true }); sound.play('menu');
+}
+function menuBack() { if (menu === 'tables') openMenu('start'); else if (menu === 'paused') play(); }
+function menuKey(e) {
   const move = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[e.code];
-  if (move) { e.preventDefault(); buttons[(at + move + buttons.length) % buttons.length].focus(); sound.play('menu'); }
-  else if (menu === 'tables') { if (e.code === 'Escape' || e.code === 'Backspace') openMenu('start'); }
-  else if (at < 0 && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); play(); }
+  if (move) { e.preventDefault(); menuMove(move); }
+  else if (menu === 'tables') { if (e.code === 'Escape' || e.code === 'Backspace') menuBack(); }
+  else if (!$('menu').contains(document.activeElement) && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); play(); }
 }
 
 for (const kind of ['pointerdown', 'pointerup', 'click']) addEventListener(kind, () => sound.unlock());   // phones only accept the last two
 addEventListener('keydown', (e) => {
   if (menu === 'loading' || e.ctrlKey || e.metaKey || e.altKey) return;
-  sound.unlock();
+  sound.unlock(); delete document.body.dataset.pad;
   const c = e.code;
   if (!menu && (FLIP[c] || ['Space', 'ArrowDown', 'ArrowUp', 'Enter'].includes(c))) e.preventDefault();
   if (e.repeat) return;
@@ -274,22 +310,19 @@ addEventListener('keydown', (e) => {
   if (c === 'KeyH') return void $('help').classList.toggle('hidden');
   if (e.key === '-' || e.key === '_') return changeSpeed(-0.05);
   if (e.key === '+' || e.key === '=') return changeSpeed(0.05);
-  if (FLIP[c]) {
-    if (![...held].some((k) => FLIP[k] === FLIP[c])) sound.play('flipUp');
-    held.add(c); physics.setFlippers(FLIP[c], true); flipped(FLIP[c]);
-  }
-  if (c === 'Space' || c === 'ArrowDown') { charging = true; charge = physics.pull = 0; physics.fireV = 0; notch = 0; }
+  if (FLIP[c]) pressFlipper(c);
+  if (c === 'Space' || c === 'ArrowDown') startPull();
   if (c === 'KeyQ') nudge(-9, 4);
   if (c === 'KeyE') nudge(9, 4);
   if (c === 'KeyW' || c === 'ArrowUp') nudge((Math.random() - 0.5) * 4, 11);
 });
 addEventListener('keyup', (e) => {
   const c = e.code;
-  if (FLIP[c] && held.delete(c) && ![...held].some((k) => FLIP[k] === FLIP[c])) { physics.setFlippers(FLIP[c], false); sound.play('flipDown'); }
-  if ((c === 'Space' || c === 'ArrowDown') && charging) { charging = false; physics.plunge(charge); charge = 0; }
+  if (FLIP[c]) liftFlipper(c);
+  if (c === 'Space' || c === 'ArrowDown') endPull();
 });
 addEventListener('blur', () => { if (!menu) openMenu('paused'); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && !menu) openMenu('paused'); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && !menu) openMenu('paused'); sound.sleep(document.hidden); });
 addEventListener('resize', () => { if (menu !== 'loading') { view.resize(); watch.reset(); } });
 
 // ---- Loop -------------------------------------------------------------------
@@ -320,6 +353,7 @@ function frame(now) {
   const real = Math.max(0, (now - last) / 1000); last = now;
   const dt = Math.min(0.1, real);   // keeps full game speed down to 10 fps
   if (menu === 'loading') return;
+  pad.update(real, !!menu);
   watch.tick(real);
   if (!menu) {
     if (charging) {
@@ -336,7 +370,7 @@ function frame(now) {
       else if (game.bonusReady) { game.bonusReady = false; openMini(); }
     }
   }
-  sound.update(physics.balls, !menu);
+  sound.update(physics.balls, !menu, { hot: !!mini || game.multiball, paused: menu === 'paused' });
   view.update(dt, now / 1000);
   show('score', (game.score + (mini?.rules.points || 0)).toLocaleString('en-US'));
   show('ball', `${game.ball} / 3`);
@@ -354,4 +388,5 @@ export async function start() {
   progress(1); await breathe();
   openMenu('start'); done(); $('play').focus({ preventScroll: true });
   last = performance.now(); requestAnimationFrame(frame);
+  setTimeout(showCards, 1500);   // fetch the table pictures before they are needed
 }

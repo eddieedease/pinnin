@@ -46,13 +46,4 @@ export const bookVoice = {
       case 'start': rustle(s, 0.3, 0.6, 1500); TUNE.slice(0, 8).forEach((n, i) => chime(s, n, 0.16, 0.25 + i * 0.13)); strings(s, [50, 57, 62], 0.07, 0.25, 2.2); break;
     }
   },
-  ambience(s, out) {
-    // Night air through an open window.
-    for (const [freq, rate, level] of [[300, 0.06, 0.035], [1300, 0.09, 0.01]]) {
-      const { g } = s.loop(freq, 0.5, out), lfo = s.ctx.createOscillator(), depth = s.ctx.createGain();
-      g.gain.value = level; depth.gain.value = level * 0.7; lfo.frequency.value = rate; lfo.connect(depth).connect(g.gain); lfo.start();
-    }
-  },
-  // The music box remembers a few bars by itself.
-  idle(s) { const at = Math.floor(Math.random() * 5) * 4; TUNE.slice(at, at + 5).forEach((n, i) => chime(s, n + 12, 0.028, i * 0.3, 1.5)); },
 };

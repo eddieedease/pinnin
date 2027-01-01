@@ -4,21 +4,25 @@ import { buildTable as rustTable, COLORS as RUST } from './rust/layout.js';
 import { RustScene } from './rust/scene.js';
 import { RustGame } from './rust/rules.js';
 import { rustVoice } from './rust/voice.js';
+import { rustTune } from './rust/tune.js';
 import { titleArt as rustTitle, artSteps } from './rust/art.js';
 import { buildTable as poolTable } from './pool/layout.js';
 import { PoolScene } from './pool/scene.js';
 import { PoolGame } from './pool/rules.js';
 import { poolVoice } from './pool/voice.js';
+import { poolTune } from './pool/tune.js';
 import { titleArt as poolTitle } from './pool/art.js';
 import { buildTable as bookTable } from './book/layout.js';
 import { BookScene } from './book/scene.js';
 import { BookGame } from './book/rules.js';
 import { bookVoice } from './book/voice.js';
+import { bookTune } from './book/tune.js';
 import { titleArt as bookTitle } from './book/art.js';
 import { buildTable as cityTable } from './city/layout.js';
 import { CityScene } from './city/scene.js';
 import { CityGame } from './city/rules.js';
 import { cityVoice } from './city/voice.js';
+import { cityTune } from './city/tune.js';
 import { titleArt as cityTitle } from './city/art.js';
 
 import { buildMini as rustMini, VaultGame } from './rust/mini.js';
@@ -32,29 +36,29 @@ import { WindowScene } from './city/minilook.js';
 
 export const TABLES = [
   {
-    id: 'pool', name: 'Long Weekend', about: 'Sun, sea and a very deep pool', note: 'Three balls. Bring sunscreen.',
-    bestKey: 'edpin-best-pool', build: poolTable, Scene: PoolScene, Rules: PoolGame, voice: poolVoice, mini: { build: poolMini, Scene: ArcadeScene, Rules: ArcadeGame }, title: poolTitle, prepare: () => [],
+    id: 'pool', name: 'Long Weekend', note: 'Three balls. Bring sunscreen.',
+    bestKey: 'edpin-best-pool', build: poolTable, Scene: PoolScene, Rules: PoolGame, voice: poolVoice, tune: poolTune, mini: { build: poolMini, Scene: ArcadeScene, Rules: ArcadeGame }, title: poolTitle, prepare: () => [],
     loading: ['Filling the pool', 'Putting out the parasols'],
     shots: [['blood', 'The right key also works the upper flipper'], ['teal', 'Diving board drops the ball into the pool'],
       ['hazard', 'Knock down C-A-R to open the garage'], ['olive', 'In the pool, shoot the ladder (top left) for multiball']],
   },
   {
-    id: 'book', name: 'Once Upon a Tilt', about: 'A pop-up story that turns its own pages', note: 'Three balls. One dragon.',
-    bestKey: 'edpin-best-book', build: bookTable, Scene: BookScene, Rules: BookGame, voice: bookVoice, mini: { build: bookMini, Scene: HollowScene, Rules: HollowGame }, title: bookTitle, prepare: () => [],
+    id: 'book', name: 'Once Upon a Tilt', note: 'Three balls. One dragon.',
+    bestKey: 'edpin-best-book', build: bookTable, Scene: BookScene, Rules: BookGame, voice: bookVoice, tune: bookTune, mini: { build: bookMini, Scene: HollowScene, Rules: HollowGame }, title: bookTitle, prepare: () => [],
     loading: ['Painting the pages', 'Folding the paper'],
     shots: [['hazard', 'Every chapter can be finished in two ways'], ['blood', 'Your choices decide how the story ends'],
       ['teal', 'Page finished? Shoot the bookmark, top centre']],
   },
   {
-    id: 'city', name: 'Halo City', about: 'A spotless city that you build yourself', note: 'Three balls. Good luck, mayor.',
-    bestKey: 'edpin-best-city', build: cityTable, Scene: CityScene, Rules: CityGame, voice: cityVoice, mini: { build: cityMini, Scene: WindowScene, Rules: WindowGame }, title: cityTitle, prepare: () => [],
+    id: 'city', name: 'Halo City', note: 'Three balls. Good luck, mayor.',
+    bestKey: 'edpin-best-city', build: cityTable, Scene: CityScene, Rules: CityGame, voice: cityVoice, tune: cityTune, mini: { build: cityMini, Scene: WindowScene, Rules: WindowGame }, title: cityTitle, prepare: () => [],
     loading: ['Drawing the plans', 'Raising the towers'],
     shots: [['teal', 'The Halo turns and carries the ball along'], ['hazard', 'Shoot the elevator, then press a flipper to pick a floor'],
       ['blood', 'Every shot builds its own district'], ['olive', 'When a district calls, one shot builds a floor']],
   },
   {
-    id: 'rust', name: 'Rust District', about: 'Scrap metal, toxic rain, no refunds', note: 'Three balls. No refunds.',
-    bestKey: 'edpin-best', build: rustTable, Scene: RustScene, Rules: RustGame, voice: rustVoice, mini: { build: rustMini, Scene: VaultScene, Rules: VaultGame }, title: (text) => rustTitle(text, RUST), prepare: artSteps,
+    id: 'rust', name: 'Rust District', note: 'Three balls. No refunds.',
+    bestKey: 'edpin-best', build: rustTable, Scene: RustScene, Rules: RustGame, voice: rustVoice, tune: rustTune, mini: { build: rustMini, Scene: VaultScene, Rules: VaultGame }, title: (text) => rustTitle(text, RUST), prepare: artSteps,
     loading: ['Mixing rust', 'Welding the table'],
     shots: [['teal', 'Data Stream ramp returns to the left flipper'], ['blood', 'Skyway ramp climbs to The Grid'],
       ['olive', 'Break the ICE to reach the lift and its job board'], ['hazard', 'Overclock exit on The Grid starts multiball']],

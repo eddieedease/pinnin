@@ -43,12 +43,4 @@ export const poolVoice = {
       case 'start': piano(s, [65, 69, 72, 76, 79], 0.12, 0, 1.6); SCALE.forEach((n, i) => marimba(s, n + 12, 0.17, 0.12 + i * 0.06)); break;
     }
   },
-  ambience(s, out) {
-    // Two slow swells of surf that drift in and out of step.
-    for (const [freq, rate, level] of [[420, 0.11, 0.05], [900, 0.073, 0.028]]) {
-      const { g } = s.loop(freq, 0.4, out), lfo = s.ctx.createOscillator(), depth = s.ctx.createGain();
-      g.gain.value = level; depth.gain.value = level * 0.8; lfo.frequency.value = rate; lfo.connect(depth).connect(g.gain); lfo.start();
-    }
-  },
-  idle(s) { const f = 1500 + Math.random() * 400; for (let i = 0; i < 3; i++) s.tone('sine', f * 1.25, f * 0.85, 0.22, 0.02, i * 0.3); },
 };

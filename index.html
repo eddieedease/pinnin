@@ -45,7 +45,14 @@
 
   <section class="hud right" id="help">
     <h2>Controls</h2>
-    <ul class="keys">
+    <ul class="keys forPad">
+      <li><span><kbd>LB</kbd> <kbd>RB</kbd></span> Flippers (also triggers)</li>
+      <li><span><kbd>A</kbd></span> Hold and release to plunge</li>
+      <li><span>Left stick</span> Nudge</li>
+      <li><span><kbd>Y</kbd></span> Change camera</li>
+      <li><span><kbd>Start</kbd></span> Pause</li>
+    </ul>
+    <ul class="keys forKeys">
       <li><span><kbd>←</kbd> <kbd>→</kbd></span> Flippers (also A / D)</li>
       <li><span><kbd>Space</kbd></span> Hold and release to plunge</li>
       <li><span><kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd></span> Nudge</li>
@@ -87,6 +94,7 @@
     <div id="cards"></div>
     <button id="back" type="button">Back</button>
     <p class="hint touchHint">Tap or hold the left or right side of the screen for the flippers. Pull down and let go to plunge. Swipe up to nudge.</p>
+    <p class="hint padHint"><kbd>A</kbd> to choose, <kbd>B</kbd> to go back. In play: bumpers or triggers flip, hold <kbd>A</kbd> to plunge, left stick nudges.</p>
     <p class="hint keyHint"><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd> to choose. In play: <kbd>←</kbd> <kbd>→</kbd> flippers, <kbd>Space</kbd> plunger.</p>
   </main>
   <script type="module" src="js/boot.js"></script>

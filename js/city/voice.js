@@ -44,13 +44,4 @@ export const cityVoice = {
       case 'start': pad(s, [50, 57, 62, 66, 73], 0.06, 0, 2.2); SCALE.forEach((n, i) => bell(s, n + 12, 0.12, 0.15 + i * 0.07)); break;
     }
   },
-  ambience(s, out) {
-    // Air over the rooftops, and a far-off hum of traffic.
-    for (const [freq, q, rate, level] of [[620, 0.5, 0.07, 0.022], [150, 2.5, 0.045, 0.05]]) {
-      const { g } = s.loop(freq, q, out), lfo = s.ctx.createOscillator(), depth = s.ctx.createGain();
-      g.gain.value = level; depth.gain.value = level * 0.6; lfo.frequency.value = rate; lfo.connect(depth).connect(g.gain); lfo.start();
-    }
-  },
-  // A hover car passes by.
-  idle(s) { const f = 170 + Math.random() * 90; hum(s, f, f * 1.35, 0.9, 0.022); hum(s, f * 1.35, f * 0.8, 1.1, 0.022, 0.85); },
 };

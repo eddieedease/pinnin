@@ -11,6 +11,9 @@
 [data-table="city"] { --bone: #10303f; --dim: #4d6a79; --hazard: #00806b; --blood: #c2410c; --teal: #1477b5; --olive: #5b51d6; --ink: #ffffff;
   --bg: 240 247 250; --panel: #d3e4ec; --panel-hover: #bcd6e2; --edge: #14b89a; --stripe: #10303f;
   --display: "Segoe UI Variable Display", "Segoe UI", "SF Pro Display", "Helvetica Neue", Roboto, Arial, sans-serif; --body: "Segoe UI Variable Text", "Segoe UI", "SF Pro Text", "Helvetica Neue", Roboto, Arial, sans-serif; }
+[data-table="robot"] { --bone: #1b2430; --dim: #566675; --hazard: #c98a00; --blood: #d42a25; --teal: #1f5fd0; --olive: #7a5b00; --ink: #ffffff;
+  --bg: 246 248 250; --panel: #dbe3ea; --panel-hover: #c5d2dd; --edge: #e5322d; --stripe: #1b2430;
+  --display: Bahnschrift, "DIN Alternate", Eurostile, "Arial Narrow", Arial, sans-serif; --body: "Bahnschrift SemiCondensed", Bahnschrift, "DIN Alternate", "Arial Narrow", sans-serif; }
 [data-table="paint"] { --bone: #ece5d4; --dim: #a09cb0; --hazard: #ff6a1f; --blood: #e8265e; --teal: #14b8d4; --olive: #f2b21b; --ink: #0d0b12;
   --bg: 13 12 19; --panel: #23212d; --panel-hover: #343142; --edge: #e8265e; --stripe: #0d0b12;
   --display: Impact, Haettenschweiler, "Franklin Gothic Heavy", "Arial Narrow Bold", sans-serif; --body: "Bahnschrift SemiCondensed", Bahnschrift, "Arial Narrow", sans-serif; }
@@ -180,3 +183,13 @@ body[data-touch]:not([data-menu]):not([data-loading]) .hud.left { display: grid;
 [data-table="rust"] .hud { padding: 1em 1.2em; background: rgb(var(--bg) / .86); border-left: 7px solid var(--hazard); text-shadow: none; }
 [data-table="rust"] .hud.right { border-left: 0; border-right: 7px solid var(--teal); }
 [data-table="rust"] .hud ul:last-child { margin-bottom: 0; } [data-table="rust"] .hud #mission { background: none; border: 0; padding: 0; }
+
+/* Hangar Six: white armour plates with a cut corner */
+[data-table="robot"] .place { font-weight: 700; padding: .05em .6em .1em; color: #fff; background: #e5322d; }
+[data-table="robot"] :is(.brand, .score, .message, #mission h2, #menuTitle, #menu button, .loadTitle, #bonus h2) { font-weight: 700; letter-spacing: 0; }
+[data-table="robot"] #menu > button { font-size: clamp(16px, min(1.5vw, 3vh), 26px); }
+[data-table="robot"] .hud { padding: 1em 1.3em; background: rgb(var(--bg) / .9); border-left: 8px solid #1f5fd0; text-shadow: none; }
+[data-table="robot"] .hud.right { border-left: 0; border-right: 8px solid #e5322d; }
+[data-table="robot"] .hud ul:last-child { margin-bottom: 0; }
+[data-table="robot"] .score { margin: 2.5vh 0 1.5vh; } [data-table="robot"] .message { margin-top: 2.5vh; min-height: 2.3em; font-size: clamp(18px, 1.5vw, 26px); color: #d42a25; }
+[data-table="robot"] .brand { color: #e5322d; }

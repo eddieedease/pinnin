@@ -3,6 +3,7 @@
 //        node test/shots.mjs rust soak 2      (one part of one table, with a seed)
 import { spawn } from 'node:child_process';
 import { readdirSync } from 'node:fs';
+import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { Physics, DT } from '../js/physics.js';
 
@@ -12,17 +13,18 @@ const [tableId, part, seedArg] = process.argv.slice(2);
 if (!part) {
   const jobs = [];
   for (const id of ['rust', 'pool']) for (const job of [['plunger'], ['left'], ['right'], ['mini'], ['soak', 1], ['soak', 2], ['soak', 3]]) jobs.push([id, ...job]);
-  for (const id of ['city', 'paint']) for (const job of [['plunger'], ['left'], ['right'], ['soak', 1], ['soak', 2], ['soak', 3]]) jobs.push([id, ...job]);
+  for (const id of ['city', 'paint', 'robot']) for (const job of [['plunger'], ['left'], ['right'], ['soak', 1], ['soak', 2], ['soak', 3]]) jobs.push([id, ...job]);
   jobs.push(['pool', 'upper'], ['book', 'plunger']);
   for (const page of [0, 1, 2]) jobs.push(['book', 'left', page], ['book', 'right', page], ['book', 'soak', page]);
-  for (const id of ['rust', 'pool', 'book', 'city', 'paint']) for (const s of [1, 2, 3]) jobs.push([id, 'story', s]);
-  for (const id of ['rust', 'pool', 'book', 'city', 'paint']) jobs.push([id, 'rules'], [id, 'solid'], [id, 'bonus']);
-  const codes = await Promise.all(jobs.map((job) => new Promise((done) => {
+  for (const id of ['rust', 'pool', 'book', 'city', 'paint', 'robot']) for (const s of [1, 2, 3]) jobs.push([id, 'story', s]);
+  for (const id of ['rust', 'pool', 'book', 'city', 'paint', 'robot']) jobs.push([id, 'rules'], [id, 'solid'], [id, 'bonus']);
+  const codes = [], run1 = (job) => new Promise((done) => {
     let out = '';
     const c = spawn(process.execPath, [fileURLToPath(import.meta.url), ...job.map(String)]);
     c.stdout.on('data', (d) => (out += d)); c.stderr.on('data', (d) => (out += d));
-    c.on('close', (code) => { console.log(`== ${job.join(' ')}\n${out}`); done(code); });
-  })));
+    c.on('close', (code) => { console.log(`== ${job.join(' ')}\n${out}`); codes.push(code); done(); });
+  });
+  await Promise.all(Array.from({ length: Math.max(2, cpus().length - 1) }, async () => { while (jobs.length) await run1(jobs.shift()); }));
   // The preloader must know every module the game ships with.
   const { FILES } = await import('../js/boot.js');
   const root = fileURLToPath(new URL('..', import.meta.url));
@@ -34,7 +36,7 @@ if (!part) {
   console.log(ok ? 'ALL PASSED' : 'FAILED');
   process.exit(ok ? 0 : 1);
 }
-const { buildTable } = await import(`../js/${tableId}/layout.js`), rust = tableId === 'rust', book = tableId === 'book', city = tableId === 'city', paint = tableId === 'paint';
+const { buildTable } = await import(`../js/${tableId}/layout.js`), rust = tableId === 'rust', book = tableId === 'book', city = tableId === 'city', paint = tableId === 'paint', robot = tableId === 'robot';
 const PAGE = book ? Number(seedArg || 0) : 0;   // the pop-up book is checked page by page
 let seed = 7 + 1000 * Number(seedArg || 0);
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -82,7 +84,7 @@ if (part === 'plunger') {
     if (tableId === 'pool' && first?.startsWith('sun')) fed.push(run(p, 6, () => Math.hypot(b.x - 8.3, b.y - 21.5) < 1.6) !== null);
     plunge.push(first); console.log('  ', pw.toFixed(1), first ?? 'returned to plunger');
   }
-  const lane = { rust: 'rust', pool: 'sun', book: 'star', city: 'sky', paint: 'tag' }[tableId];
+  const lane = { rust: 'rust', pool: 'sun', book: 'star', city: 'sky', paint: 'tag', robot: 'six' }[tableId];
   check(plunge.filter((f) => f?.startsWith(lane)).length >= 3 && plunge.at(-1)?.startsWith('orbit'), `plunger reaches the ${lane.toUpperCase()} lanes`);
   if (tableId === 'pool') check(fed.every(Boolean), 'lanes feed the upper flipper');
 
@@ -94,6 +96,9 @@ if (part === 'plunger') {
   } else if (paint) {
     const p = new Physics(buildTable(), undefined, rnd), b = p.addBall(p.table.scoop.x, p.table.scoop.y - 0.2);
     check(run(p, 4, () => !b.rail && !b.held && b.y < 24) !== null, 'the ladder puts the ball back on the street');
+  } else if (robot) {
+    const p = new Physics(buildTable(), undefined, rnd), b = p.addBall(p.table.scoop.x, p.table.scoop.y - 0.2);
+    check(run(p, 9, () => b.layer === 0 && !b.rail && !b.held && b.y < 13 && b.x < -6) !== null, 'the catapult throws the ball to the left inlane');
   } else if (book) {
     const p = new Physics(buildTable(), undefined, rnd), b = p.addBall(0, p.table.scoop.y - 0.2);
     check(run(p, 9, () => b.layer === 0 && !b.rail && !b.held && b.y < 13 && b.x < -7) !== null, 'the bookmark carries the ball to the left inlane');
@@ -147,18 +152,19 @@ if (book && (part === 'left' || part === 'right')) {
 } else if (part === 'left') {
   const L = shots('left', 0);
   console.log('LEFT FLIPPER', L);
-  const ramp = rust ? 'rightRamp' : city ? 'bridge' : paint ? 'over' : 'coast';
+  const ramp = rust ? 'rightRamp' : city ? 'bridge' : paint ? 'over' : robot ? 'right' : 'coast';
   check(L[ramp + ' MADE'] >= 5, `${ramp} makeable from left flipper`);
   check(L.orbitR >= 3, 'right orbit makeable');
-  if (city) { check(L.scoop >= 3, 'elevator makeable'); check(Object.keys(L).some((k) => k.startsWith('kiosk')), 'Halo buildings hittable'); } else if (paint) check(L.scoop >= 3, 'ladder makeable'); else check(Object.keys(L).some((k) => /^(drop|door)/.test(k)), 'drop targets hittable');
+  if (city) { check(L.scoop >= 3, 'elevator makeable'); check(Object.keys(L).some((k) => k.startsWith('kiosk')), 'Halo buildings hittable'); } else if (paint) check(L.scoop >= 3, 'ladder makeable'); else if (robot) { check(L.scoop >= 3, 'catapult makeable'); check(L.shield >= 2, 'shield hittable'); } else check(Object.keys(L).some((k) => /^(drop|door)/.test(k)), 'drop targets hittable');
 }
 if (part === 'right' && !book) {
   const R = shots('right', 0);
   console.log('RIGHT FLIPPER', R);
-  const ramp = rust ? 'leftRamp' : city ? 'helix' : paint ? 'roof' : 'dive';
+  const ramp = rust ? 'leftRamp' : city ? 'helix' : paint ? 'roof' : robot ? 'left' : 'dive';
   check(R[ramp + ' MADE'] >= 5, `${ramp} makeable from right flipper`);
   check((R.spinner || R.orbitL) >= 3, 'left orbit makeable');
   if (paint) check(R.stand >= 3, 'captive ball hittable');
+  if (robot) check(R.shield >= 3, 'shield hittable');
   if (rust) check(Object.keys(R).some((k) => k.startsWith('drop')), 'drop targets hittable');
 }
 if (part === 'mini') {
@@ -189,7 +195,7 @@ if (part === 'soak') {
   let sim = 0;
   for (let g = 0; g < 20; g++) {
     const p = new Physics(buildTable(), (k, id) => tally(ev, k === 'neon' ? id : k), rnd);
-    p.page = PAGE; if (paint) p.movers[0].down = g % 3 > 0; p.serve(); run(p, 1.2); p.plunge(0.2 + rnd() * 0.8);
+    p.page = PAGE; if (paint) p.movers[0].down = g % 3 > 0; if (robot) { for (const m of p.movers) m.down = g % 3 > 0; if (g % 2) p.off.add('shield'); } p.serve(); run(p, 1.2); p.plunge(0.2 + rnd() * 0.8);
     let hold = { left: 0, right: 0 }, t = 0;
     for (; t < 90 && p.balls.length; t += DT) {
       const b = p.balls[0];
@@ -217,7 +223,7 @@ if (part === 'soak') {
 }
 if (part === 'story') {
   // 5. The same robot plays the real rules: missions must be finishable, again and again.
-  const rules = await import(`../js/${tableId}/rules.js`), Rules = rules.BookGame || rules.RustGame || rules.PoolGame || rules.CityGame || rules.PaintGame, done = {};
+  const rules = await import(`../js/${tableId}/rules.js`), Rules = rules.BookGame || rules.RustGame || rules.PoolGame || rules.CityGame || rules.PaintGame || rules.RobotGame, done = {};
   const calls = {}, view = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => tally(calls, k)) }), sound = { play: (n) => tally(calls, 'sound ' + n) };
   let g = null, multi = 0, stuck = 0, games = 0, bad = 0;
   const turned = {}, p = new Physics(buildTable(), (k, id, b) => { if (k === 'unstick') stuck++; g?.event(k, id, b); }, rnd);
@@ -238,6 +244,8 @@ if (part === 'story') {
     const collect = g.collect.bind(g); g.collect = (id, b) => { collect(id, b); tally(done, id); };
     for (const k of ['startChase', 'caught', 'finish', 'climb']) { const f = g[k].bind(g); g[k] = (...a) => { f(...a); tally(done, k); }; }
     const thr = g.throw.bind(g); g.throw = (...a) => { const n = g.done; thr(...a); tally(done, g.done > n ? 'letter' : 'wasted'); };
+  } else if (robot) {
+    for (const k of ['win', 'blast', 'dodge', 'fire']) { const f = g[k].bind(g); g[k] = (...a) => { tally(done, k === 'win' ? 'beat ' + g.rival.name : k); f(...a); }; }
   } else {
     const did = g.did.bind(g); g.did = (id) => { const n = g.ticked, gold = g.golden; did(id); if (g.ticked > n) tally(done, id); if (g.golden && !gold) tally(done, 'golden'); };
   }
@@ -254,6 +262,7 @@ if (part === 'story') {
     }
     if (rust && g.claw) { const c = g.claw, want = [-6, -2, 2, 6].find((x, i) => !g.parts.has(['wheels', 'engine', 'armour', 'nitro'][i])) ?? 0; for (const side of ['left', 'right']) { const go = Math.abs(want - c.x) > 0.9 && (side === 'right') === want > c.x; p.setFlippers(side, go); hold[side] = go ? 0.01 : 0; } if (c.lift === 1 && Math.abs(want - c.x) < 0.9) { p.setFlippers('left', true); p.setFlippers('right', true); hold.left = hold.right = 0.1; g.flip('left'); tally(done, 'claw'); } }
     if (paint) { if (g.aim && rnd() < 0.0015) g.flip('left'); if ((t / DT | 0) % 1000 === 0) (done.cover ||= []).push(Math.round(g.cover * 100)); }
+    if (robot && g.aim && rnd() < 0.0012) g.flip('left');
     if (g.board && rnd() < 0.001) g.flip(rnd() < 0.5 ? 'left' : 'right');
     p.step(); g.update(DT);
     if ((t / DT | 0) % 500 === 0) { const m = g.mission(); if (!m.title || !m.short || m.lines.some((l) => !l.text || /undefined|NaN/.test(l.text + m.note + m.short))) bad++; }
@@ -265,15 +274,16 @@ if (part === 'story') {
   console.log('  missions', done, calls['sound bank'] ? `banked ${calls['sound bank']}, lost or late ${calls['sound blown'] || 0}` : '');
   check(bad === 0, 'page, balls, rules and mission panel always agree');
   if (book) check(turned[1] && turned[2], 'chapters one and two can be finished');
-  if (rust) check(Object.keys(done).filter((k) => k.startsWith('start')).length >= 2, 'the job board gets used');
+  if (rust) check(Object.entries(done).reduce((n, [k, v]) => n + (k.startsWith('start') ? v : 0), 0) >= 2, 'the job board gets used');
   if (tableId === 'pool') check(Object.keys(done).length >= 6, 'the to-do list can be ticked off');
   if (city) check(rules.DISTRICTS.every((d) => done[d.id]), 'every district can be built');
   if (paint) check(['pink', 'orange', 'yellow', 'green', 'blue', 'letter', 'startChase'].every((k) => done[k]), 'every can, tags and a chase');
+  if (robot) check(['beat Bulwark', 'blast', 'dodge', 'fire'].every((k) => done[k]), 'a rival goes down, strikes, misses, and the catapult fires');
   check(stuck < 4, `ball rarely sticks (${stuck})`);
 }
 if (part === 'bonus') {
   // 8. The bonus table: a simple robot must score, and the ball must stay in the room and never stick.
-  const m = await import(`../js/${tableId}/mini.js`), Rules = m.VaultGame || m.ArcadeGame || m.HollowGame || m.WindowGame || m.TrainGame;
+  const m = await import(`../js/${tableId}/mini.js`), Rules = m.VaultGame || m.ArcadeGame || m.HollowGame || m.WindowGame || m.TrainGame || m.SpaceGame;
   const view = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => {}) }), counts = [], points = [], ends = [];
   let stuck = 0, bad = 0, served = 0;
   for (let i = 0; i < 24; i++) {
@@ -307,7 +317,7 @@ if (part === 'solid') {
   const ghosts = {}; let n = 0, stuck = 0;
   for (const page of book ? [0, 1, 2] : [0]) for (let i = 0; i < 500; i++) {
     const p = new Physics(buildTable(), (k) => { if (k === 'unstick') stuck++; }, rnd); p.page = page; n++;
-    const b = p.addBall((rnd() - 0.5) * 11, (tableId === 'pool' || city || paint ? 37.5 : 34) + rnd() * 4); b.vx = (rnd() - 0.5) * 80; b.vy = (rnd() - 0.5) * 60;
+    const b = p.addBall((rnd() - 0.5) * 11, (tableId === 'pool' || city || paint || robot ? 37.5 : 34) + rnd() * 4); b.vx = (rnd() - 0.5) * 80; b.vy = (rnd() - 0.5) * 60;
     const inside = new Set();
     run(p, 3.5, () => {
       if (!p.balls.length || b.held) return true;
@@ -325,7 +335,7 @@ if (part === 'solid') {
 }
 if (part === 'rules') {
   // 6. Missions step by step, with the shots fed in by hand.
-  const rules = await import(`../js/${tableId}/rules.js`), Rules = rules.BookGame || rules.RustGame || rules.PoolGame || rules.CityGame || rules.PaintGame;
+  const rules = await import(`../js/${tableId}/rules.js`), Rules = rules.BookGame || rules.RustGame || rules.PoolGame || rules.CityGame || rules.PaintGame || rules.RobotGame;
   const view = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => {}) }), sound = { play() {} };
   const make = () => {
     let g = null;
@@ -405,6 +415,24 @@ if (part === 'rules') {
     g.brush(0, 16, 4, 1); const c = g.cover; g.brush(0, 16, 2, 0); check(c > g.cover && g.cover > 0, 'paint and mop both count');
     for (const k in can) can[k](); g.do('scoop'); aimAt(2); check(!g.party, 'not before the last letter'); aimAt(4); check(g.party && g.bonusIn > 0, 'the fifth letter starts the block party');
     g.extra = 0; g.pending = 0; g.p.balls.length = 0; g.save = 0; g.drained(); check(!g.party && g.done === 0 && g.word === rules.WORDS[1] && g.ball === 2, 'then a fresh wall with a new word');
+  }
+  if (robot) {
+    const g = make(), R = rules.RIVALS, go = (s) => { for (let t = 0; t < s; t += 0.02) { g.ballA.rail = null; g.ballA.held = 0; g.update(0.02); } }, gate = () => !g.p.off.has('shield');
+    g.ballA.y = 15; check(!gate(), 'the ring is open between fights'); go(4); check(gate() && g.rest === 0, 'then the shield closes');
+    g.do('target', 'core'); check(g.core === R[0].core, 'the core is safe behind the shield'); g.do('target', 'shield', 2); check(gate(), 'two hits are not enough'); g.do('target', 'shield'); check(!gate() && g.open, 'the third breaks the shield');
+    g.ballA.hook = 'left'; g.do('railEnd', 'left'); check(g.power === 1, 'a ramp charges the fists'); g.do('target', 'core'); check(g.at5 === 1 && g.power === 0, 'a charged hit does double damage and wins'); go(4);
+    check(g.drones && gate(), 'the second rival brings drones'); g.do('target', 'shield', 5); check(g.shield === 3, 'which guard the shield'); g.do('mover', 'drone0'); g.do('mover', 'drone1'); check(!g.drones, 'until they are shot down');
+    g.ballA.hook = 'left'; g.do('railEnd', 'left'); g.ballA.hook = 'right'; g.do('railEnd', 'right'); check(g.shield === 2, 'two different ramps land a one-two punch'); g.power = 0;
+    g.do('target', 'bolt0'); g.do('target', 'bolt1'); g.do('target', 'bolt2'); g.do('target', 'bolt3'); check(g.mult === 2, 'four bolts add armour');
+    g.wind = 8.5; go(1); check(g.warning > 0, 'the rival gives a warning'); g.ballA.vy = 50; g.do('orbit', 'orbitL'); check(g.warning === 0 && g.mult === 2, 'a side lane dodges the blow'); g.wind = 0.1; go(0.3); check(g.mult === 1, 'too late: armour lost'); g.wind = 0.1; go(0.3); check(g.shield === 3, 'without armour the rival repairs');
+    for (const [u, n] of [[0, 3], [0.4, 2], [-0.9, 1]]) check(rules.timing(u) === n, `catapult timing: ${n} damage`);
+    g.ballA.held = 0; g.do('scoop'); check(g.aim && g.ballA.held > 50, 'the catapult waits'); for (let k = 0; k < 9000 && !(g.aim.t > 0.35 && Math.abs(g.aim.u) < 0.1); k++) g.update(DT); g.flip('left'); check(!g.aim && g.ballA.punch === 3 && g.ballA.held < 1, 'a flipper fires it');
+    g.ballA.held = 0.01; let flew = false; for (let t = 0; t < 8 && !(flew && !g.ballA.rail); t += DT) { g.p.step(); g.update(DT); flew ||= !!g.ballA.rail; } check(g.open && g.ballA.punch === 0, 'a perfect throw lands three damage'); check(!g.ballA.rail && g.power === 0, 'and comes home without charging the fists');
+    const beat = () => { const i = g.at5; for (let k = 0; k < 200 && g.at5 === i && !g.parade; k++) { g.rest = 0; g.sendDrones(false); g.do('target', g.open ? 'core' : 'shield'); } };
+    beat(); check(g.extra === 1 && g.at5 === 2, 'the second win gives an extra ball'); g.rest = 0; g.do('target', 'shield', 3); g.do('target', 'core'); check(g.shield === 1 && g.core === 2, 'Echo grows its shield back');
+    beat(); check(g.bonusIn > 0 && g.at5 === 3, 'the third win opens the bonus table'); beat(); check(!g.parade, 'not before the last one'); beat(); check(g.parade && g.bonusIn > 0, 'the fifth win starts the parade');
+    g.extra = 0; g.pending = 0; g.p.balls.length = 0; g.save = 0; g.drained(); check(!g.parade && g.season === 2 && g.at5 === 0 && g.maxShield === 4 && g.ball === 2, 'then a harder season');
+    const h = make(); h.rest = 0; h.shield = 0; h.show(); h.ballA.x = -0.6; h.ballA.y = 27; h.shield = 1; h.show(); check(h.p.off.has('shield'), 'the shield never locks a ball in'); h.ballA.y = 15; h.show(); check(!h.p.off.has('shield'), 'and closes once it is out');
   }
   if (book) for (let n = 0; n < 8; n++) {
     const g = make(), way = [n & 1, n & 2, n & 4].map(Boolean), told = []; let page;

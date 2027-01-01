@@ -29,6 +29,7 @@ export class Physics {
     this.fireV = 0;         // plunger speed while it springs forward
     this.flippers = table.flippers.map((f) => ({ ...f, angle: f.rest, w: 0, pressed: false }));
     this.dropDown = {};
+    this.off = new Set();   // targets that are out of the way for now
     this.segs = [[], []];
     this.circles = [[], []];
     const seg = (layer, a, b, o) => this.segs[layer].push({ ax: a[0], ay: a[1], bx: b[0], by: b[1], r: 0.1, e: 0.35, ...o });
@@ -298,7 +299,7 @@ export class Physics {
   }
 
   collideSeg(b, s) {
-    if (s.drop && this.dropDown[s.drop]) return;
+    if ((s.drop && this.dropDown[s.drop]) || (s.target && this.off.has(s.target))) return;
     const dx = s.bx - s.ax, dy = s.by - s.ay;
     const t = Math.max(0, Math.min(1, ((b.x - s.ax) * dx + (b.y - s.ay) * dy) / (dx * dx + dy * dy)));
     let nx = b.x - s.ax - t * dx, ny = b.y - s.ay - t * dy;

@@ -30,6 +30,12 @@ import { PaintGame } from './paint/rules.js';
 import { paintVoice } from './paint/voice.js';
 import { paintTune } from './paint/tune.js';
 import { titleArt as paintTitle } from './paint/art.js';
+import { buildTable as robotTable } from './robot/layout.js';
+import { RobotScene } from './robot/scene.js';
+import { RobotGame } from './robot/rules.js';
+import { robotVoice } from './robot/voice.js';
+import { robotTune } from './robot/tune.js';
+import { titleArt as robotTitle } from './robot/art.js';
 
 import { buildMini as rustMini, VaultGame } from './rust/mini.js';
 import { VaultScene } from './rust/minilook.js';
@@ -41,6 +47,8 @@ import { buildMini as cityMini, WindowGame } from './city/mini.js';
 import { WindowScene } from './city/minilook.js';
 import { buildMini as paintMini, TrainGame } from './paint/mini.js';
 import { TrainScene } from './paint/minilook.js';
+import { buildMini as robotMini, SpaceGame } from './robot/mini.js';
+import { SpaceScene } from './robot/minilook.js';
 
 export const TABLES = [
   {
@@ -70,6 +78,13 @@ export const TABLES = [
     loading: ['Shaking the cans', 'Spraying the walls'],
     shots: [['hazard', 'The ball paints the street: more colour, more points'], ['blood', 'Lanes, ramps and doughnuts each hold a spray can'],
       ['teal', 'Shoot the ladder, then throw a tag with a flipper'], ['olive', 'Chased? Ramps and doughnuts shake Scrub off']],
+  },
+  {
+    id: 'robot', name: 'Hangar Six', note: 'Three balls. Five rivals. No mercy.',
+    bestKey: 'edpin-best-robot', build: robotTable, Scene: RobotScene, Rules: RobotGame, voice: robotVoice, tune: robotTune, mini: { build: robotMini, Scene: SpaceScene, Rules: SpaceGame }, title: robotTitle, prepare: () => [],
+    loading: ['Tightening the bolts', 'Waking the robots'],
+    shots: [['hazard', 'Break the shield, then hit the core behind it'], ['teal', 'Ramps charge your fists, left then right is a one-two punch'],
+      ['olive', 'Catapult: press a flipper when the needle is in the yellow'], ['blood', 'Red alarm? Dodge through a side lane']],
   },
   {
     id: 'rust', name: 'Rust District', note: 'Three balls. No refunds.',
